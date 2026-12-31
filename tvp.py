@@ -3,6 +3,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 CHANNELS = {"/tvp1": 399697, "/tvp2": 399698}
@@ -21,7 +22,10 @@ def playlist(base=BASE):
 def stream(channel):
     api = f"https://vod.tvp.pl/api/products/{channel}/videos/playlist?platform=BROWSER&videoType=LIVE"
     with urlopen(api, timeout=12) as response:
-        url = json.load(response)["sources"]["HLS"][0]["src"]
+        data = json.load(response)
+        if not (data.get("sources") or {}).get("HLS"):
+            raise LookupError("No HLS source")
+        url = data["sources"]["HLS"][0]["src"]
     parsed = urlsplit(url)
     if not url.isascii() or any(ord(c) < 33 or ord(c) == 127 for c in url):
         raise ValueError("Invalid TVP URL")
@@ -49,7 +53,17 @@ class Handler(BaseHTTPRequestHandler):
         elif path in CHANNELS:
             try:
                 url = stream(CHANNELS[path])
-            except (AttributeError, OSError, ValueError, TypeError, IndexError, KeyError):
+            except HTTPError as exc:
+                return self.send_error(502, f"TVP API returned HTTP {exc.code}")
+            except URLError as exc:
+                return self.send_error(502, "TVP connection failed: " + type(exc.reason).__name__)
+            except LookupError:
+                return self.send_error(502, "TVP did not offer an HLS source")
+            except json.JSONDecodeError:
+                return self.send_error(502, "Invalid JSON from TVP")
+            except ValueError:
+                return self.send_error(502, "Unexpected TVP playback URL")
+            except (AttributeError, OSError, TypeError):
                 return self.send_error(502, "No TVP stream available")
             self.send_response(302)
             self.send_header("Location", url)

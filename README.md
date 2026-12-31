@@ -12,7 +12,7 @@ Eight Polish television channels in an extended M3U playlist, grouped by broadca
 
 [Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fmy_best_polish_chanels). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
 
-Use `https://YOUR-DOMAIN/playlist.m3u` as the Jellyfin M3U tuner URL. Replace YOUR-DOMAIN with the production hostname. The GitHub raw file is static and does not use this function. Opening `/tvp1` or `/tvp2` requests a temporary TVP address. The player follows the redirect and streams directly from TVP.
+Use [the hosted playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) as the Jellyfin M3U tuner URL. For your own deployment, use its production hostname with the same path. The GitHub raw file is static and does not use this function. Opening `/tvp1` or `/tvp2` requests a temporary TVP address. The player follows the redirect and streams directly from TVP.
 
 The production URL must be accessible to your player. TVP may reject links issued to a cloud server when played from a different IP address. If this happens, run the local helper below on the playback host or use the official TVP player.
 
