@@ -1,0 +1,59 @@
+"""Serve a local M3U with fresh TVP VOD URLs at channel selection time."""
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+
+CHANNELS = {"/tvp1": 399697, "/tvp2": 399698}
+BASE = "http://127.0.0.1:8787"
+
+
+def playlist():
+    lines = Path(__file__).with_name("index.m3u").read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        path = "/" + line.rsplit(",", 1)[-1].lower()
+        if line.startswith("#EXTINF:") and path in CHANNELS:
+            lines[i + 1] = BASE + path
+    return ("\n".join(lines) + "\n").encode()
+
+
+def stream(channel):
+    api = f"https://vod.tvp.pl/api/products/{channel}/videos/playlist?platform=BROWSER&videoType=LIVE"
+    with urlopen(api, timeout=12) as response:
+        url = json.load(response)["sources"]["HLS"][0]["src"]
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not (parsed.hostname or "").endswith(".tvp.pl"):
+        raise ValueError("Unexpected TVP host")
+    return url
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/index.m3u":
+            body = playlist()
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/x-mpegurl")
+        elif self.path in CHANNELS:
+            try:
+                url = stream(CHANNELS[self.path])
+            except (OSError, ValueError, TypeError, IndexError, KeyError):
+                return self.send_error(502, "No TVP stream available")
+            self.send_response(302)
+            self.send_header("Location", url)
+            body = b""
+        else:
+            return self.send_error(404)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    do_HEAD = do_GET
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 8787), Handler) as server:
+        print(f"Open {BASE}/index.m3u in your player. Press Ctrl+C to stop.")
+        server.serve_forever()
