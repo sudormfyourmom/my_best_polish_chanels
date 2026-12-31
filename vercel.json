@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
+    "api/guide.py": { "includeFiles": "index.m3u", "maxDuration": 45 },
     "api/live.py": { "includeFiles": "{tvp.py,index.m3u}", "maxDuration": 20 }
   },
   "rewrites": [
+    { "source": "/epg.xml", "destination": "/api/guide" },
     { "source": "/", "destination": "/api/live?channel=playlist" },
     { "source": "/playlist.m3u", "destination": "/api/live?channel=playlist" },
     { "source": "/tvp1", "destination": "/api/live?channel=tvp1" },

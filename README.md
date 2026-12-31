@@ -15,7 +15,17 @@ https://mybestpolishchanels.vercel.app/playlist.m3u
 3. Paste the hosted URL into **File or URL** and save.
 4. Open **Live TV → Channels** and select a channel to test playback.
 
-Jellyfin fetches the playlist from the server. Make sure the server can reach both the playlist and the stream destinations. For program listings, configure a guide provider separately.
+Jellyfin fetches the playlist from the server. Make sure the server can reach both the playlist and the stream destinations.
+
+### Programme guide and thumbnails
+
+```text
+https://mybestpolishchanels.vercel.app/epg.xml
+```
+
+Under **Live TV → TV Guide Data Providers**, edit the existing XMLTV provider for this playlist or add an XMLTV provider. Paste the guide URL, save and select **Refresh Guide Data**. Check channel mappings if listings are missing. Keep the M3U tuner URL unchanged.
+
+The guide uses [EPGShare PL1](https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz) schedules for the eight channels below. It preserves existing programme images, looks up missing artwork by station and title in [Teleman](https://www.teleman.pl/) daily listings and falls back to the channel logo. Artwork availability varies, especially for future dates. Jellyfin needs access to the image hosts. Vercel caches the generated guide for one hour and can serve an older copy during refresh.
 
 ## VLC
 
@@ -23,7 +33,7 @@ Open **Media → Open Network Stream** on Linux or Windows, paste the hosted URL
 
 ## Channels
 
-Eight Polish television channels in an extended M3U playlist, grouped by broadcaster. The guide IDs follow the IPTV-org convention. No EPG feed is bundled.
+Eight Polish television channels in an extended M3U playlist, grouped by broadcaster. The guide IDs follow the IPTV-org convention. The XMLTV feed uses the same IDs.
 
 | Group | Channels |
 | --- | --- |
