@@ -9,12 +9,12 @@ CHANNELS = {"/tvp1": 399697, "/tvp2": 399698}
 BASE = "http://127.0.0.1:8787"
 
 
-def playlist():
+def playlist(base=BASE):
     lines = Path(__file__).with_name("index.m3u").read_text(encoding="utf-8").splitlines()
     for i, line in enumerate(lines):
         path = "/" + line.rsplit(",", 1)[-1].lower()
         if line.startswith("#EXTINF:") and path in CHANNELS:
-            lines[i + 1] = BASE + path
+            lines[i + 1] = base + path
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -23,21 +23,33 @@ def stream(channel):
     with urlopen(api, timeout=12) as response:
         url = json.load(response)["sources"]["HLS"][0]["src"]
     parsed = urlsplit(url)
+    if not url.isascii() or any(ord(c) < 33 or ord(c) == 127 for c in url):
+        raise ValueError("Invalid TVP URL")
     if parsed.scheme != "https" or not (parsed.hostname or "").endswith(".tvp.pl"):
         raise ValueError("Unexpected TVP host")
     return url
 
 
 class Handler(BaseHTTPRequestHandler):
+    def route(self):
+        return urlsplit(self.path).path
+
+    def origin(self):
+        return BASE
+
     def do_GET(self):
-        if self.path == "/index.m3u":
-            body = playlist()
+        path = self.route()
+        if path in ("/", "/playlist.m3u", "/index.m3u"):
+            try:
+                body = playlist(self.origin())
+            except ValueError:
+                return self.send_error(400, "Invalid host")
             self.send_response(200)
             self.send_header("Content-Type", "audio/x-mpegurl")
-        elif self.path in CHANNELS:
+        elif path in CHANNELS:
             try:
-                url = stream(CHANNELS[self.path])
-            except (OSError, ValueError, TypeError, IndexError, KeyError):
+                url = stream(CHANNELS[path])
+            except (AttributeError, OSError, ValueError, TypeError, IndexError, KeyError):
                 return self.send_error(502, "No TVP stream available")
             self.send_response(302)
             self.send_header("Location", url)
