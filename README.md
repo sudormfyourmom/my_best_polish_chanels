@@ -1,5 +1,28 @@
 # Polish TV playlist
 
+[Open the hosted M3U playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) or copy its URL into Jellyfin or VLC.
+
+```text
+https://mybestpolishchanels.vercel.app/playlist.m3u
+```
+
+**TVP2 availability** — During the latest check, the hosted playlist listed all eight channels. TVP1 returned an HLS playlist, but the TVP2 relay was unavailable. Try [TVP2 on TVP VOD](https://vod.tvp.pl/live,1/tvp-2,399698) or [run the local helper](#use-tvp-vod-locally). A successful playlist request alone does not confirm video playback.
+
+## Jellyfin
+
+1. Open the **Dashboard** as an administrator and select **Live TV**.
+2. Under **Tuner Devices**, select **+** and choose **M3U Tuner**.
+3. Paste the hosted URL into **File or URL** and save.
+4. Open **Live TV → Channels** and select a channel to test playback.
+
+Jellyfin fetches the playlist from the server. Make sure the server can reach both the playlist and the stream destinations. For program listings, configure a guide provider separately.
+
+## VLC
+
+Open **Media → Open Network Stream** on Linux or Windows, paste the hosted URL and select **Play**. On macOS, use **File → Open Network**. Open the playlist view to switch channels.
+
+## Channels
+
 Eight Polish television channels in an extended M3U playlist, grouped by broadcaster. The guide IDs follow the IPTV-org convention. No EPG feed is bundled.
 
 | Group | Channels |
@@ -8,23 +31,23 @@ Eight Polish television channels in an extended M3U playlist, grouped by broadca
 | TVN | TVN, TVN 7, TVN24, TVN Turbo |
 | Polsat | Polsat HD, Polsat News |
 
-## Deploy to Vercel
+## Hosted and static playlists
 
-[Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fmy_best_polish_chanels). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
+The hosted playlist uses `/tvp1` and `/tvp2` to request temporary playback URLs from TVP VOD. If the API request fails, Vercel redirects the player to the corresponding third-party source in [index.m3u](index.m3u). The player must follow HTTP redirects and fetch video directly from the selected provider.
 
-Use [the hosted playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) as the Jellyfin M3U tuner URL. For your own deployment, use its production hostname with the same path. The GitHub raw file is static and does not use this function. Opening `/tvp1` or `/tvp2` requests a temporary TVP address. If the TVP API fails, the hosted function redirects to the matching third-party source from `index.m3u`. The player follows the redirect and streams directly from TVP.
+The TVP API returned HTTP 403 to Vercel during testing. TVP may also reject a temporary URL if the player uses a different IP address from the server that requested it.
 
-The production URL must be accessible to your player. TVP may reject links issued to a cloud server when played from a different IP address. If this happens, run the local helper below on the playback host or use the official TVP player.
-
-## Open the playlist
-
-Open [index.m3u](index.m3u) in VLC or add it as an M3U tuner in Jellyfin Live TV. For automatic playlist updates, use the raw URL below.
+To use the original links directly, open the raw GitHub playlist in the same player. This version skips Vercel and uses static TVP links from [IPTV-org](https://github.com/iptv-org/iptv/blob/master/streams/pl.m3u). Some third-party streams use unencrypted HTTP.
 
 ```text
 https://raw.githubusercontent.com/sudormfyourmom/my_best_polish_chanels/main/index.m3u
 ```
 
-**Availability** — The static TVP links come from [IPTV-org](https://github.com/iptv-org/iptv/blob/master/streams/pl.m3u). TVP1 returned an HLS playlist during testing. The TVP API returned HTTP 403 to Vercel during testing. The TVP2 relay also reported an outage. Use the official TVP VOD links in the table or try the local option below. Some third-party links use unencrypted HTTP.
+## Deploy to Vercel
+
+[Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fmy_best_polish_chanels). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
+
+After deployment, append `/playlist.m3u` to your production URL. Verify that your player can open it without signing in to Vercel.
 
 ## Use TVP VOD locally
 
