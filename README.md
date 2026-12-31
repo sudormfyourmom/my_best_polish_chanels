@@ -12,7 +12,7 @@ Eight Polish television channels in an extended M3U playlist, grouped by broadca
 
 [Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fmy_best_polish_chanels). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
 
-Use [the hosted playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) as the Jellyfin M3U tuner URL. For your own deployment, use its production hostname with the same path. The GitHub raw file is static and does not use this function. Opening `/tvp1` or `/tvp2` requests a temporary TVP address. The player follows the redirect and streams directly from TVP.
+Use [the hosted playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) as the Jellyfin M3U tuner URL. For your own deployment, use its production hostname with the same path. The GitHub raw file is static and does not use this function. Opening `/tvp1` or `/tvp2` requests a temporary TVP address. If the TVP API fails, the hosted function redirects to the matching third-party source from `index.m3u`. The player follows the redirect and streams directly from TVP.
 
 The production URL must be accessible to your player. TVP may reject links issued to a cloud server when played from a different IP address. If this happens, run the local helper below on the playback host or use the official TVP player.
 
@@ -24,7 +24,7 @@ Open [index.m3u](index.m3u) in VLC or add it as an M3U tuner in Jellyfin Live TV
 https://raw.githubusercontent.com/sudormfyourmom/my_best_polish_chanels/main/index.m3u
 ```
 
-**Availability** — The static TVP links come from [IPTV-org](https://github.com/iptv-org/iptv/blob/master/streams/pl.m3u). TVP1 returned an HLS playlist during testing. The TVP2 relay reported an outage. Use the official TVP VOD links in the table or try the local option below. Some third-party links use unencrypted HTTP.
+**Availability** — The static TVP links come from [IPTV-org](https://github.com/iptv-org/iptv/blob/master/streams/pl.m3u). TVP1 returned an HLS playlist during testing. The TVP API returned HTTP 403 to Vercel during testing. The TVP2 relay also reported an outage. Use the official TVP VOD links in the table or try the local option below. Some third-party links use unencrypted HTTP.
 
 ## Use TVP VOD locally
 

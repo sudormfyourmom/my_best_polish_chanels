@@ -10,8 +10,13 @@ CHANNELS = {"/tvp1": 399697, "/tvp2": 399698}
 BASE = "http://127.0.0.1:8787"
 
 
-def playlist(base=BASE):
+def entries():
     lines = Path(__file__).with_name("index.m3u").read_text(encoding="utf-8").splitlines()
+    return lines
+
+
+def playlist(base=BASE):
+    lines = entries()
     for i, line in enumerate(lines):
         path = "/" + line.rsplit(",", 1)[-1].lower()
         if line.startswith("#EXTINF:") and path in CHANNELS:
@@ -41,6 +46,9 @@ class Handler(BaseHTTPRequestHandler):
     def origin(self):
         return BASE
 
+    def unavailable(self, path, reason):
+        return self.send_error(502, reason)
+
     def do_GET(self):
         path = self.route()
         if path in ("/", "/playlist.m3u", "/index.m3u"):
@@ -54,17 +62,17 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 url = stream(CHANNELS[path])
             except HTTPError as exc:
-                return self.send_error(502, f"TVP API returned HTTP {exc.code}")
+                return self.unavailable(path, f"TVP API returned HTTP {exc.code}")
             except URLError as exc:
-                return self.send_error(502, "TVP connection failed: " + type(exc.reason).__name__)
+                return self.unavailable(path, "TVP connection failed: " + type(exc.reason).__name__)
             except LookupError:
-                return self.send_error(502, "TVP did not offer an HLS source")
+                return self.unavailable(path, "TVP did not offer an HLS source")
             except json.JSONDecodeError:
-                return self.send_error(502, "Invalid JSON from TVP")
+                return self.unavailable(path, "Invalid JSON from TVP")
             except ValueError:
-                return self.send_error(502, "Unexpected TVP playback URL")
+                return self.unavailable(path, "Unexpected TVP playback URL")
             except (AttributeError, OSError, TypeError):
-                return self.send_error(502, "No TVP stream available")
+                return self.unavailable(path, "No TVP stream available")
             self.send_response(302)
             self.send_header("Location", url)
             body = b""

@@ -41,4 +41,9 @@ class Routes(unittest.TestCase):
 
     @patch("tvp.stream", side_effect=TimeoutError)
     def test_timeout(self, stream):
-        self.assertEqual(self.request("/tvp2").status, 502)
+        for name in ("tvp1", "tvp2"):
+            response = self.request("/" + name)
+            self.assertEqual(response.status, 302)
+            self.assertIn(name, response.getheader("Location"))
+        with patch("api.live.entries", return_value=[]):
+            self.assertEqual(self.request("/tvp2").status, 502)
