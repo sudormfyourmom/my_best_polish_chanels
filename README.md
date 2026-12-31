@@ -10,7 +10,7 @@ Eight Polish television channels in an extended M3U playlist, grouped by broadca
 
 ## Open the playlist
 
-Open [index.m3u](index.m3u) in VLC or add it as an M3U tuner in Jellyfin Live TV. Once these files are on GitHub, you can also use the raw playlist URL.
+Open [index.m3u](index.m3u) in VLC or add it as an M3U tuner in Jellyfin Live TV. For automatic playlist updates, use the raw URL below.
 
 ```text
 https://raw.githubusercontent.com/sudormfyourmom/my_best_polish_chanels/main/index.m3u
