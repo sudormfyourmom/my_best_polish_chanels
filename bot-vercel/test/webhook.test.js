@@ -3,85 +3,109 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,createHmac} from 'node:crypto';
 import {Readable} from 'node:stream';
 import handler from '../api/webhook.js';
-test('webhook rejects unsigned, ignores other repository, creates only proposed data PR',async()=>{
-  process.env.GITHUB_APP_ID='123';
-  process.env.GITHUB_WEBHOOK_SECRET='test-secret';
-  process.env.GITHUB_PRIVATE_KEY=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'});
-  const body=`### Nazwa kanału
 
-Example TV
-
-### Identyfikator TVG
-
-Example.pl@SD
-
-### Grupa
-
-Public
-
-### Legalny adres strumienia
-
-https://example.com/live.m3u8
-
-### Adres logo
-
-https://example.com/logo.png
-
-### Uprawnienia
-
-- [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.`;
-  const event={action:'opened',repository:{id:1510510625,full_name:'sudormfyourmom/pl-iptv'},issue:{number:88,title:'[Kanał]: Example',body},installation:{id:111},sender:{type:'User'}};
+const validBody='### Nazwa kanału\n\nExample TV\n\n### Identyfikator TVG\n\nExample.pl@SD\n\n### Grupa\n\nPubliczne\n\n### Legalny adres strumienia\n\nhttps://example.com/live.m3u8\n\n### Adres logo\n\n_No response_\n\n### Uprawnienia\n\n- [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.';
+const owner={id:281262350,login:'sudormfyourmom',type:'User'}, stranger={id:11,login:'other',type:'User'};
+const event={action:'opened',repository:{id:1510510625,full_name:'sudormfyourmom/pl-iptv'},issue:{number:88,title:'[Kanał]: Example',body:validBody,state:'open'},installation:{id:200512778},sender:stranger};
+process.env.GITHUB_APP_ID='123';
+process.env.GITHUB_WEBHOOK_SECRET='test-secret';
+process.env.GITHUB_PRIVATE_KEY=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'});
+async function run(p,{signed=true,eventName='issues'}={}) {
+  const raw=Buffer.from(JSON.stringify(p)),req=Readable.from([raw]);
+  req.method='POST';req.headers={'x-github-event':eventName,'x-hub-signature-256':signed?'sha256='+createHmac('sha256','test-secret').update(raw).digest('hex'):'bad'};
+  const res={status(n){this.code=n;return this;},json(x){this.data=x;},end(){}};
+  await handler(req,res);return res;
+}
+function mock({labels=['do sprawdzenia','manual'],playlist='#EXTM3U\n',body=validBody,earlier=[],conflict=false}={}) {
+  let current={...event.issue,body,labels:labels.map(name=>({name}))}, head='a'.repeat(40),nextPlaylist=playlist;
   const calls=[];
   global.fetch=async (url,options)=>{
-    calls.push({url,method:options.method,body:options.body&&JSON.parse(options.body)});
-    const path=new URL(url).pathname;
+    const payload=options.body&&JSON.parse(options.body),path=new URL(url).pathname,method=options.method;
+    calls.push({url,path,method,payload});
     let data;
-    if(path.endsWith('/access_tokens'))data={token:'mock'};
-    else if(path.endsWith('/issues/88/labels'))data=[{name:'oczekuje na PR'}];
-    else if(path.endsWith('/issues/88'))data={title:'[Kanał]: Example',labels:[]};
-    else if(path.endsWith('/pulls'))data=options.method==='GET'?[]:{number:99};
-    else if(path.includes('/git/ref/heads/'))data={object:{sha:'a'.repeat(40)}};
-    else if(path.endsWith('/contents/index.m3u'))data={content:Buffer.from('#EXTM3U\n').toString('base64')};
-    else if(path.includes('/git/commits/')&&options.method==='GET')data={tree:{sha:'b'.repeat(40)}};
-    else if(path.endsWith('/git/trees'))data={sha:'c'.repeat(40)};
-    else if(path.endsWith('/git/commits'))data={sha:'d'.repeat(40)};
-    else if(path.endsWith('/git/refs'))data={ref:'refs/heads/bot/channel-88'};
-    else throw Error('Unexpected request '+path);
+    if(path.endsWith('/access_tokens')){assert.deepEqual(payload.permissions,{contents:'write',issues:'write'});data={token:'mock'};}
+    else if(path.endsWith('/issues/88/labels')&&method==='POST'){for(const name of payload.labels)if(!current.labels.some(x=>x.name===name))current.labels.push({name});data=current.labels;}
+    else if(path.includes('/issues/88/labels/')&&method==='DELETE'){current.labels=current.labels.filter(x=>x.name!==decodeURIComponent(path.split('/').pop()));return new Response(null,{status:204});}
+    else if(path.endsWith('/issues/88')&&method==='PATCH'){current.state=payload.state;data=current;}
+    else if(path.endsWith('/issues/88'))data=current;
+    else if(path.endsWith('/issues'))data=earlier;
+    else if(path.endsWith('/git/ref/heads/main'))data={object:{sha:head}};
+    else if(path.endsWith('/contents/index.m3u'))data={content:Buffer.from(playlist).toString('base64')};
+    else if(path.includes('/git/commits/')&&method==='GET')data={tree:{sha:'b'.repeat(40)}};
+    else if(path.endsWith('/git/trees')){assert.deepEqual(payload.tree.map(x=>x.path),['index.m3u']);nextPlaylist=payload.tree[0].content;data={sha:'c'.repeat(40)};}
+    else if(path.endsWith('/git/commits')&&method==='POST'){assert.deepEqual(payload.parents,[head]);data={sha:'d'.repeat(40)};}
+    else if(path.endsWith('/git/refs/heads/main')&&method==='PATCH'){
+      assert.equal(payload.force,false);
+      if(conflict){conflict=false;head='e'.repeat(40);return new Response('{}',{status:422});}
+      head=payload.sha;playlist=nextPlaylist;data={object:{sha:head}};
+    } else throw Error('Unexpected request '+method+' '+path);
     return new Response(JSON.stringify(data),{status:200});
   };
-  async function run(p,signed=true) {
-    const raw=Buffer.from(JSON.stringify(p)),req=Readable.from([raw]);
-    req.method='POST';req.headers={'x-github-event':'issues','x-hub-signature-256':signed?'sha256='+createHmac('sha256','test-secret').update(raw).digest('hex'):'bad'};
-    const res={status(n){this.code=n;return this;},json(x){this.data=x;},end(){}};
-    await handler(req,res);return res;
-  }
-  assert.equal((await run(event,false)).code,401);
+  return {calls,current:()=>current,playlist:()=>playlist};
+}
+const approval={...event,action:'labeled',sender:owner,label:{name:'zatwierdzone'}};
+const duplicatePlaylist='#EXTM3U\n#EXTINF:-1 tvg-id="Example.pl@SD" tvg-name="Example TV" tvg-logo="" group-title="Publiczne",Example TV\nhttps://example.com/live.m3u8\n';
+test('reject unsigned and ignore wrong repository, installation, PR, non-owner approval',async()=>{
+  const m=mock();
+  assert.equal((await run(event,{signed:false})).code,401);
   assert.equal((await run({...event,repository:{...event.repository,id:1}})).data.status,'ignored');
-  assert.equal(calls.length,0);
-  assert.equal((await run(event)).data.number,99);
-  assert.deepEqual(calls.find(x=>x.url.endsWith('/git/trees')).body.tree.map(x=>x.path),['index.m3u']);
-  assert.match(calls.find(x=>x.url.endsWith('/git/refs')).body.ref,/^refs\/heads\/bot\/channel-[a-f0-9]{20}$/);
-  assert.equal(calls.find(x=>x.url.endsWith('/pulls')&&x.method==='POST').body.base,'main');
-  assert.deepEqual(calls.find(x=>x.url.endsWith('/issues/88/labels')).body.labels,['oczekuje na PR']);
-  assert.ok(calls.every(x=>x.url.startsWith('https://api.github.com/')));
+  assert.equal((await run({...event,installation:{id:1}})).data.status,'ignored');
+  assert.equal((await run(event,{eventName:'pull_request'})).data.status,'ignored');
+  assert.equal((await run({...approval,sender:stranger})).data.status,'ignored');
+  assert.equal((await run({...approval,label:{name:'dodane'}})).data.status,'ignored');
+  assert.equal(m.calls.length,0);
 });
-test('link only genuine bot PR to issue',async()=>{
-  const {linkedIssue}=await import('../api/webhook.js');
-  const pr={user:{login:'pl-iptv-channel-bot[bot]'},base:{ref:'main',repo:{id:1510510625}},head:{ref:'bot/channel-'+'a'.repeat(20),repo:{id:1510510625}},title:'Propozycja kanału ze zgłoszenia #88'};
-  assert.equal(linkedIssue(pr),88);
-  assert.equal(linkedIssue({...pr,user:{login:'other'}}),null);
-  assert.equal(linkedIssue({...pr,head:{...pr.head,repo:{id:1}}}),null);
+test('new valid issue remains waiting for owner; no playlist write',async()=>{
+  const m=mock();
+  assert.equal((await run(event)).data.status,'needs-review');
+  assert.equal(m.calls.filter(c=>c.method!=='GET'&&!c.path.endsWith('/access_tokens')).length,0);
 });
-test('replace bot status label without changing unrelated labels',async()=>{
-  const {labelIssue}=await import('../api/webhook.js');const calls=[];
-  global.fetch=async (url,options)=>{
-    calls.push({url,method:options.method,body:options.body&&JSON.parse(options.body)});
-    if(options.method==='GET')return new Response(JSON.stringify({labels:[{name:'oczekuje na PR'},{name:'manual'}]}));
-    if(options.method==='POST')return new Response('[]');
-    return new Response(null,{status:204});
-  };
-  await labelIssue(88,'dodane','mock');
-  assert.deepEqual(calls[1].body,{labels:['dodane']});
-  assert.equal(decodeURIComponent(calls[2].url.split('/').pop()),'oczekuje na PR');
-  assert.equal(calls.length,3);
+test('owner approval adds channel with only a non-force direct main commit',async()=>{
+  const m=mock({labels:['do sprawdzenia','zatwierdzone','manual']});
+  assert.equal((await run(approval)).data.status,'added');
+  assert.match(m.playlist(),/Example\.pl@SD/);
+  assert.deepEqual(m.current().labels.map(x=>x.name).sort(),['dodane','manual']);
+  assert.ok(m.calls.some(x=>x.path.endsWith('/git/refs/heads/main')&&x.method==='PATCH'));
+  assert.ok(m.calls.every(x=>!x.path.includes('/pulls')));
+});
+test('approval not present or stale edited body never commits',async()=>{
+  for(const opts of [{labels:['do sprawdzenia']},{labels:['zatwierdzone'],body:validBody.replace('Example TV','Different TV')}]){
+    const m=mock(opts);
+    assert.equal((await run(approval)).data.status,'stale-approval');
+    assert.ok(!m.calls.some(x=>x.path.includes('/git/')));
+  }
+});
+test('duplicate existing playlist closes issue but leaves channel untouched',async()=>{
+  const m=mock({playlist:duplicatePlaylist,labels:['do sprawdzenia','manual']});
+  assert.equal((await run(event)).data.status,'duplicate-closed');
+  assert.equal(m.current().state,'closed');assert.equal(m.playlist(),duplicatePlaylist);
+  assert.deepEqual(m.current().labels.map(x=>x.name).sort(),['duplikat','manual']);
+  assert.ok(!m.calls.some(x=>x.path.includes('/git/refs/')));
+});
+test('duplicate earlier open issue is closed without altering playlist',async()=>{
+  const m=mock({earlier:[{...event.issue,number:77,labels:[{name:'do sprawdzenia'}]}]});
+  assert.equal((await run(event)).data.status,'duplicate-closed');
+  assert.equal(m.current().state,'closed');assert.equal(m.playlist(),'#EXTM3U\n');
+});
+test('duplicates at approval time are closed without changing main',async()=>{
+ const m=mock({playlist:duplicatePlaylist,labels:['zatwierdzone']});
+ assert.equal((await run(approval)).data.status,'duplicate-closed');
+ assert.equal(m.current().state,'closed');assert.equal(m.playlist(),duplicatePlaylist);
+});
+test('retries from latest main when another update races',async()=>{
+  const m=mock({labels:['zatwierdzone'],conflict:true});
+  assert.equal((await run(approval)).data.status,'added');
+  assert.equal(m.calls.filter(x=>x.path.endsWith('/git/refs/heads/main')&&x.method==='PATCH').length,2);
+  assert.match(m.playlist(),/Example\.pl@SD/);
+});
+test('editing removes previous approval, requires fresh confirmation',async()=>{
+ const m=mock({labels:['zatwierdzone','manual']});
+ assert.equal((await run({...event,action:'edited'})).data.status,'needs-review');
+ assert.deepEqual(m.current().labels.map(x=>x.name).sort(),['do sprawdzenia','manual']);
+ assert.ok(!m.calls.some(x=>x.path.includes('/git/refs/')));
+});
+test('already added issue not closed or re-added when webhook retried',async()=>{
+ const m=mock({labels:['dodane'],playlist:duplicatePlaylist});
+ assert.equal((await run(event)).data.status,'added');
+ assert.equal(m.current().state,'open');assert.ok(!m.calls.some(x=>x.path.includes('/git/')));
 });

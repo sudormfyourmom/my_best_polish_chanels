@@ -36,7 +36,7 @@ Wybierz jeden z [formularzy zgłoszeń](https://github.com/sudormfyourmom/pl-ipt
 - Niedziałający strumień.
 - Problem z logo.
 
-Bot przygotowuje PR z poprawnymi danymi nowego kanału oraz odrzuca zduplikowane zgłoszenia. Zmiany wymagają sprawdzenia i zatwierdzenia przez opiekuna projektu. Bot nie pobiera zgłoszonych strumieni i nie scala PR automatycznie.
+Bot sprawdza poprawność zgłoszeń. Duplikaty oznacza i zamyka, nie usuwając kanałów. Właściciel ręcznie sprawdza prawa do użycia adresu i nadaje etykietę `zatwierdzone`; bot zapisuje zweryfikowany kanał w playliście i nadaje etykietę `dodane`. Bot nie pobiera zgłoszonych strumieni.
 
 Instrukcja konfiguracji: [bot kanałów](bot-vercel/README.md).
 
