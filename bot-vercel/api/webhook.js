@@ -1,5 +1,16 @@
 import { createHmac, createHash, createPublicKey, timingSafeEqual, sign } from 'node:crypto';
 import { parseIssue, addChannel } from '../core.js';
+import { request as httpsRequest } from 'node:https';
+function githubHttps(path,token,method,body) {
+  return new Promise((resolve,reject)=>{
+    const data=body===undefined?null:Buffer.from(JSON.stringify(body));
+    const request=httpsRequest('https://api.github.com'+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'pl-iptv-bot','Content-Type':'application/json',...(data?{'Content-Length':data.length}:{})},timeout:10000},response=>{
+      const chunks=[];let size=0;response.on('data',chunk=>{size+=chunk.length;if(size>2000000){request.destroy(new Error('GitHub response too large'));return;}chunks.push(chunk);});
+      response.on('end',()=>{try{resolve(new Response(Buffer.concat(chunks).toString('utf8'),{status:response.statusCode}));}catch(e){reject(e);}});response.on('error',reject);
+    });
+    request.on('timeout',()=>request.destroy(new Error('GitHub timeout')));request.on('error',reject);request.end(data??undefined);
+  });
+}
 const REPO='sudormfyourmom/pl-iptv', REPO_ID=1510510625, BASE='main';
 export const config={api:{bodyParser:false}};
 function signature(raw,header,secret) {
@@ -12,7 +23,11 @@ function appJwt() {
   return data+'.'+sign('RSA-SHA256',Buffer.from(data),process.env.GITHUB_PRIVATE_KEY.replace(/\\n/g,'\n')).toString('base64url');
 }
 async function gh(path,token,method='GET',body) {
-  const r=await fetch('https://api.github.com'+path,{method,headers:{Uprawnienia:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'pl-iptv-bot','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+  let r=await fetch('https://api.github.com'+path,{method,headers:{Uprawnienia:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'pl-iptv-bot','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+  if(r.status===401 && path.includes('/access_tokens')) {
+    // Retry once with Node's native HTTPS client for a transport-level auth discrepancy.
+    r=await githubHttps(path,token,method,body);
+  }
   if(!r.ok) {const err=new Error('GitHub API '+r.status);err.status=r.status;err.stage=path.includes('/access_tokens')?'installation-token':path.split('?')[0];const msg=await r.json().catch(()=>({}));if(err.stage==='installation-token'){const fp=createHash('sha256').update(createPublicKey(process.env.GITHUB_PRIVATE_KEY.replace(/\\n/g,'\n')).export({type:'spki',format:'der'})).digest('hex').slice(0,16);console.error('Auth diagnostic:',String(msg.message??'').slice(0,180),'app',process.env.GITHUB_APP_ID,'key fingerprint',fp,'installation',path.split('/')[3],'time',new Date().toISOString());}throw err;}
   return r.json();
 }
