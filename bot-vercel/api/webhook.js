@@ -57,33 +57,31 @@ export async function labelIssue(number,label,token) {
 }
 export async function makePr(p,c,token) {
   const issueNo=p.issue.number;
-  const branch='bot/channel-'+createHash('sha256').update((c.epg??c.id).toLowerCase()).digest('hex').slice(0,20);
+  const branch='bot/channel-'+createHash('sha256').update(c.id.toLowerCase()).digest('hex').slice(0,20);
   const title='Propozycja kanału ze zgłoszenia #'+issueNo;
   const existing=await gh(ROOT+'/pulls?state=all&head='+encodeURIComponent('sudormfyourmom:'+branch),token);
   if(existing.length) return {status:existing.some(x=>x.title===title&&x.state==='open')?'already-proposed':'duplicate'};
   const ref=await gh(ROOT+'/git/ref/heads/'+BASE,token), base=ref.object.sha;
-  const [a,b,commit]=await Promise.all([
+  const [a,commit]=await Promise.all([
     gh(ROOT+'/contents/index.m3u?ref='+base,token),
-    gh(ROOT+'/contents/epg_channels.json?ref='+base,token),
     gh(ROOT+'/git/commits/'+base,token)
   ]);
   const decode=f=>Buffer.from(f.content,'base64').toString('utf8');
-  const updated=addChannel(decode(a),JSON.parse(decode(b)),c);
+  const updated=addChannel(decode(a),c);
   const pending=(await gh(ROOT+'/pulls?state=open&per_page=100',token)).filter(x=>x.head?.repo?.id===REPO_ID&&x.head?.ref?.startsWith('bot/channel-'));
   if(pending.length>20) return {status:'too-many-pending-proposals'};
   await Promise.all(pending.map(async pr=>{
     const ref=pr.head.sha;
-    const [pa,pb]=await Promise.all([gh(ROOT+'/contents/index.m3u?ref='+ref,token),gh(ROOT+'/contents/epg_channels.json?ref='+ref,token)]);
-    addChannel(decode(pa),JSON.parse(decode(pb)),c);
+    const pa=await gh(ROOT+'/contents/index.m3u?ref='+ref,token);
+    addChannel(decode(pa),c);
   }));
   const tree=await gh(ROOT+'/git/trees',token,'POST',{base_tree:commit.tree.sha,tree:[
-    {path:'index.m3u',mode:'100644',type:'blob',content:updated.playlist},
-    {path:'epg_channels.json',mode:'100644',type:'blob',content:JSON.stringify(updated.mappings,null,2)+'\n'}
+    {path:'index.m3u',mode:'100644',type:'blob',content:updated.playlist}
   ]});
   const newCommit=await gh(ROOT+'/git/commits',token,'POST',{message:title,tree:tree.sha,parents:[base]});
   try {await gh(ROOT+'/git/refs',token,'POST',{ref:'refs/heads/'+branch,sha:newCommit.sha});}
   catch(e) {if(e.status===422)return {status:'branch-exists-review-required'};throw e;}
-  const pr=await gh(ROOT+'/pulls',token,'POST',{title,head:branch,base:BASE,body:'Propozycja aktualizacji danych ze zgłoszenia #'+issueNo+'. Przed scaleniem sprawdź uprawnienia i adres strumienia oraz opcjonalne logo i EPG. Bot nie pobiera ani nie weryfikuje praw do zgłoszonych linków. Nie scala PR automatycznie.',draft:false});
+  const pr=await gh(ROOT+'/pulls',token,'POST',{title,head:branch,base:BASE,body:'Propozycja aktualizacji danych ze zgłoszenia #'+issueNo+'. Przed scaleniem sprawdź uprawnienia i adres strumienia oraz opcjonalne logo. Bot nie pobiera ani nie weryfikuje praw do zgłoszonych linków. Nie scala PR automatycznie.',draft:false});
   return {status:'proposed',number:pr.number,komunikat:'Utworzono propozycję do zatwierdzenia.'};
 }
 export function linkedIssue(pr) {
@@ -115,7 +113,7 @@ export default async function handler(req,res) {
   }
   if(event!=='issues'||!['opened','reopened','edited'].includes(payload.action)||!Number.isSafeInteger(payload.issue?.number)||payload.issue.number<1||payload.sender?.type==='Bot')return res.status(200).json({status:'ignored'});
   const issue=payload.issue;
-  if(!/^\[(Kanał|Strumień|EPG)\]:/.test(issue.title??''))return res.status(200).json({status:'ignored'});
+  if(!/^\[(Kanał|Strumień|Logo)\]:/.test(issue.title??''))return res.status(200).json({status:'ignored'});
   let t;try{t=await installationToken(payload);}catch(e){console.error('Błąd autoryzacji:',e.status??'local',e.stage??'');return res.status(502).json({status:'github-error'});}
   if(!issue.title.startsWith('[Kanał]:')) {
     try{await labelIssue(issue.number,'do sprawdzenia',t);return res.status(200).json({status:'needs-review'});}

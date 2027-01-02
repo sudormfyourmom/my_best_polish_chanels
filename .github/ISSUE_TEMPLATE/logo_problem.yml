@@ -1,6 +1,6 @@
-name: Zgłoś problem z EPG lub miniaturą
-description: Nieprawidłowy przewodnik TV, logo kanału lub miniatura programu.
-title: "[EPG]: "
+name: Zgłoś problem z logo
+description: Zgłoś brakujące lub nieprawidłowe logo kanału.
+title: "[Logo]: "
 labels: ["do sprawdzenia"]
 body:
   - type: input
@@ -14,9 +14,8 @@ body:
     attributes:
       label: Problem
       options:
-        - Brak programów
-        - Błędne programy lub godziny
-        - Nieprawidłowe logo lub miniatura
+        - Brak logo
+        - Nieprawidłowe logo
         - Inny
     validations:
       required: true
@@ -24,6 +23,6 @@ body:
     id: detail
     attributes:
       label: Szczegóły
-      description: Podaj program, datę i oczekiwany wynik.
+      description: Opisz błąd lub podaj legalny publiczny HTTPS do zamiennego obrazu.
     validations:
       required: true

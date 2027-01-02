@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-const labels = ['Nazwa kanału','Identyfikator TVG','Grupa','Legalny adres strumienia','Adres logo','Identyfikator EPG','Stacja Teleman','Uprawnienia'];
+const labels = ['Nazwa kanału','Identyfikator TVG','Grupa','Legalny adres strumienia','Adres logo','Uprawnienia'];
 const forbidden = /[\x00-\x1f\x7f"<>,`]/u;
 function plain(v,max) {
   if (typeof v!=='string' || !v || v.length>max || forbidden.test(v) || v.includes('\n')) throw Error('Nieprawidłowe pole tekstowe.');
@@ -32,19 +32,16 @@ export function parseIssue(issue) {
   }
   for(const k of Object.keys(fields)) fields[k]=fields[k].trim();
   if(fields['Uprawnienia']!=='- [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.') throw Error('Wymagane potwierdzenie uprawnień.');
-  const name=plain(fields['Nazwa kanału'],80), tvg=optional(fields['Identyfikator TVG']), logo=optional(fields['Adres logo']), epg=optional(fields['Identyfikator EPG']);
-  let teleman=optional(fields['Stacja Teleman']);
-  if(teleman && !/^[A-Za-z0-9][A-Za-z0-9-]{0,70}$/.test(teleman)) throw Error('Nieprawidłowa stacja Teleman.');
-  return {name,id:tvg?identifier(tvg):autoId(name),group:plain(fields['Grupa'],50),stream:url(fields['Legalny adres strumienia'],true),logo:logo?url(logo):null,epg:epg?identifier(epg):null,teleman:epg?teleman:null};
+  const name=plain(fields['Nazwa kanału'],80), tvg=optional(fields['Identyfikator TVG']), logo=optional(fields['Adres logo']);
+  return {name,id:tvg?identifier(tvg):autoId(name),group:plain(fields['Grupa'],50),stream:url(fields['Legalny adres strumienia'],true),logo:logo?url(logo):null};
 }
 function duplicate(message){const e=new Error(message);e.code='duplicate';throw e;}
-export function addChannel(playlist,mappings,c) {
-  if (/^tvp(?:[ ._-]|[0-9]|$)/i.test(c.name)||/^tvp/i.test(c.id)||/^tvp/i.test(c.epg)||/^tvp$/i.test(c.group)) throw Error('Kanały TVP są wyłączone w tym projekcie.');
+export function addChannel(playlist,c) {
+  if (/^tvp(?:[ ._-]|[0-9]|$)/i.test(c.name)||/^tvp/i.test(c.id)||/^tvp$/i.test(c.group)) throw Error('Kanały TVP są wyłączone w tym projekcie.');
   if(!playlist.startsWith('#EXTM3U')) throw Error('Nieprawidłowa istniejąca playlista.');
-  if((c.epg && Object.keys(mappings).some(k=>k.toLowerCase()===c.epg.toLowerCase())) || Object.values(mappings).some(x=>x.tvg_id.toLowerCase()===c.id.toLowerCase())) duplicate('Identyfikator EPG lub TVG już istnieje.');
   const ids=[...playlist.matchAll(/tvg-id="([^"]+)"/g)].map(x=>x[1]);
   const names=[...playlist.matchAll(/tvg-name="([^"]+)"/g)].map(x=>x[1].toLowerCase().replace(/\s+/g,' '));
   if(ids.some(id=>id.toLowerCase()===c.id.toLowerCase()) || names.includes(c.name.toLowerCase().replace(/\s+/g,' ')) || playlist.split(/\r?\n/).includes(c.stream)) duplicate('Kanał lub adres już istnieje.');
   const line='#EXTINF:-1 tvg-id="'+c.id+'" tvg-name="'+c.name+'" tvg-logo="'+(c.logo??'')+'" group-title="'+c.group+'",'+c.name;
-  return {playlist:playlist.trimEnd()+'\n'+line+'\n'+c.stream+'\n',mappings:c.epg?{...mappings,[c.epg]:{tvg_id:c.id,teleman:c.teleman}}:{...mappings}};
+  return {playlist:playlist.trimEnd()+'\n'+line+'\n'+c.stream+'\n'};
 }

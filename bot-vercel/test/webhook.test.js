@@ -27,14 +27,6 @@ https://example.com/live.m3u8
 
 https://example.com/logo.png
 
-### Identyfikator EPG
-
-Example.TV.pl
-
-### Stacja Teleman
-
-_No response_
-
 ### Uprawnienia
 
 - [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.`;
@@ -50,7 +42,6 @@ _No response_
     else if(path.endsWith('/pulls'))data=options.method==='GET'?[]:{number:99};
     else if(path.includes('/git/ref/heads/'))data={object:{sha:'a'.repeat(40)}};
     else if(path.endsWith('/contents/index.m3u'))data={content:Buffer.from('#EXTM3U\n').toString('base64')};
-    else if(path.endsWith('/contents/epg_channels.json'))data={content:Buffer.from('{}').toString('base64')};
     else if(path.includes('/git/commits/')&&options.method==='GET')data={tree:{sha:'b'.repeat(40)}};
     else if(path.endsWith('/git/trees'))data={sha:'c'.repeat(40)};
     else if(path.endsWith('/git/commits'))data={sha:'d'.repeat(40)};
@@ -68,7 +59,7 @@ _No response_
   assert.equal((await run({...event,repository:{...event.repository,id:1}})).data.status,'ignored');
   assert.equal(calls.length,0);
   assert.equal((await run(event)).data.number,99);
-  assert.deepEqual(calls.find(x=>x.url.endsWith('/git/trees')).body.tree.map(x=>x.path),['index.m3u','epg_channels.json']);
+  assert.deepEqual(calls.find(x=>x.url.endsWith('/git/trees')).body.tree.map(x=>x.path),['index.m3u']);
   assert.match(calls.find(x=>x.url.endsWith('/git/refs')).body.ref,/^refs\/heads\/bot\/channel-[a-f0-9]{20}$/);
   assert.equal(calls.find(x=>x.url.endsWith('/pulls')&&x.method==='POST').body.base,'main');
   assert.deepEqual(calls.find(x=>x.url.endsWith('/issues/88/labels')).body.labels,['oczekuje na PR']);
