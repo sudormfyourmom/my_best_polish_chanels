@@ -1,5 +1,5 @@
 name: Zgłoś niedziałający strumień
-description: Zgłoś problem z istniejącym kanałem.
+description: Zgłoś awarię istniejącego kanału. Właściciel może go usunąć od razu; pozostali potrzebują 3 różnych zgłoszeń.
 title: "[Strumień]: "
 labels: ["do sprawdzenia"]
 body:
@@ -7,12 +7,14 @@ body:
     id: channel
     attributes:
       label: Nazwa kanału lub identyfikator TVG
+      description: Wpisz dokładną nazwę lub TVG z playlisty.
     validations:
       required: true
   - type: dropdown
     id: problem
     attributes:
       label: Problem
+      description: Tylko niedziałający strumień może uruchomić automatyczne usunięcie kanału.
       options:
         - Strumień nie uruchamia się
         - Buforowanie lub niska jakość

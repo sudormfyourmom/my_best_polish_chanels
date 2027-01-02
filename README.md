@@ -11,11 +11,7 @@ Doszło do zmiany domeny. Jeżeli korzystasz ze starego adresu, podmień URL pla
 
 ## Kanały
 
-| Grupa | Kanały |
-| --- | --- |
-| TVN | TVN, TVN 7, TVN24, TVN Turbo |
-| Polsat | Polsat HD, Polsat News |
-| Publiczne | Plus2 |
+Aktualną listę kanałów znajdziesz w [index.m3u](index.m3u). Jeśli kanał przestanie działać, zgłoś awarię.
 
 Dostępność transmisji zależy od nadawcy, źródła i praw do odtwarzania. Korzystaj wyłącznie ze strumieni, do których masz uprawnienia. Projekt nie obchodzi ograniczeń dostępu.
 
@@ -36,7 +32,7 @@ Wybierz jeden z [formularzy zgłoszeń](https://github.com/sudormfyourmom/pl-ipt
 - Niedziałający strumień.
 - Problem z logo.
 
-Bot sprawdza poprawność zgłoszeń. Duplikaty oznacza i zamyka, nie usuwając kanałów. Właściciel ręcznie sprawdza prawa do użycia adresu i nadaje etykietę `zatwierdzone`; bot zapisuje zweryfikowany kanał w playliście i nadaje etykietę `dodane`. Bot nie pobiera zgłoszonych strumieni.
+Bot sprawdza poprawność zgłoszeń. Duplikaty oznacza i zamyka, nie usuwając kanałów. Właściciel ręcznie sprawdza prawa do użycia adresu i nadaje etykietę `zatwierdzone`; bot zapisuje zweryfikowany kanał w playliście i nadaje etykietę `dodane`. Bot nie pobiera zgłoszonych strumieni. Zgłoszenie niedziałającego kanału od właściciela usuwa go z playlisty od razu; pozostałych użytkowników obowiązuje próg trzech różnych kont. Inne problemy wymagają sprawdzenia.
 
 Instrukcja konfiguracji: [bot kanałów](bot-vercel/README.md).
 

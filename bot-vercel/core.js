@@ -45,3 +45,41 @@ export function addChannel(playlist,c) {
   const line='#EXTINF:-1 tvg-id="'+c.id+'" tvg-name="'+c.name+'" tvg-logo="'+(c.logo??'')+'" group-title="'+c.group+'",'+c.name;
   return {playlist:playlist.trimEnd()+'\n'+line+'\n'+c.stream+'\n'};
 }
+
+
+// Reports never fetch the submitted stream. Match one exact playlist entry.
+export function parseBrokenReport(issue) {
+  if(!issue?.title?.startsWith('[Strumień]:')||typeof issue.body!=='string'||issue.body.length>12000)return null;
+  const fields={},allowed=['Nazwa kanału lub identyfikator TVG','Problem','Szczegóły','Legalny adres zastępczy (opcjonalnie)'];
+  let field=null;
+  for(const line of issue.body.replace(/\r\n/g,'\n').split('\n')){
+    if(line.startsWith('### ')){
+      field=line.slice(4).trim();
+      if(!allowed.includes(field)||Object.hasOwn(fields,field))return null;
+      fields[field]='';
+    }else if(field)fields[field]+=line+'\n';
+  }
+  for(const k of Object.keys(fields))fields[k]=fields[k].trim();
+  if(fields.Problem!=='Strumień nie uruchamia się'||!optional(fields.Szczegóły))return null;
+  try{return {channel:plain(fields['Nazwa kanału lub identyfikator TVG'],110)};}catch{return null;}
+}
+const normalized=s=>s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+export function removeChannel(playlist,query) {
+  if(typeof query!=='string'||!query.trim()||!playlist.startsWith('#EXTM3U'))return null;
+  const newline=playlist.includes('\r\n')?'\r\n':'\n',lines=playlist.split(/\r?\n/),entries=[];
+  for(let i=0;i<lines.length;i++){
+    if(!lines[i].startsWith('#EXTINF:'))continue;
+    const id=lines[i].match(/\btvg-id="([^"]+)"/)?.[1],name=lines[i].match(/\btvg-name="([^"]+)"/)?.[1];
+    if(!id||!name)continue;
+    let end=i+1;
+    while(end<lines.length&&(!lines[end].trim()||lines[end].startsWith('#'))&&!lines[end].startsWith('#EXTINF:'))end++;
+    if(end>=lines.length||!lines[end].trim()||lines[end].startsWith('#'))continue;
+    entries.push({i,end,id,name,stream:lines[end]});
+  }
+  const exact=entries.filter(x=>normalized(x.id)===normalized(query));
+  const matches=exact.length?exact:entries.filter(x=>normalized(x.name)===normalized(query));
+  if(matches.length!==1)return null;
+  const {i,end,id,name,stream}=matches[0];
+  const next=lines.slice();next.splice(i,end-i+1);
+  return {playlist:next.join(newline),id,name,stream};
+}

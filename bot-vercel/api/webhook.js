@@ -1,11 +1,11 @@
 import { createHmac, timingSafeEqual, sign } from 'node:crypto';
 import { request as httpsRequest } from 'node:https';
-import { parseIssue, addChannel } from '../core.js';
+import { parseIssue, addChannel, parseBrokenReport, removeChannel } from '../core.js';
 const REPO='sudormfyourmom/pl-iptv', REPO_ID=1510510625, BASE='main';
 const ROOT='/repos/'+REPO;
 const OWNER_ID=281262350, OWNER_LOGIN='sudormfyourmom', INSTALLATION_ID=200512778;
 const APPROVAL='zatwierdzone';
-const LABELS=['duplikat','do sprawdzenia','zatwierdzone','dodane','oczekuje na PR'];
+const LABELS=['duplikat','do sprawdzenia','zatwierdzone','dodane','oczekuje na PR','oczekuje na potwierdzenie','usunięte'];
 export const config={api:{bodyParser:false}};
 function signature(raw,header,secret) {
   const expected='sha256='+createHmac('sha256',secret).update(raw).digest('hex');
@@ -126,6 +126,80 @@ async function addApprovedChannel(issue,token) {
   }
   return {status:'retry-required'};
 }
+
+const WAITING_REPORT='oczekuje na potwierdzenie',REMOVED='usunięte';
+const REPORT_THRESHOLD=3;
+function reporterId(issue){
+  const u=issue?.user;
+  return u?.type==='User'&&Number.isSafeInteger(u.id)&&u.id>0?u.id:null;
+}
+function reportFor(issue,playlist,channel){
+  if(issue?.state!=='open'||issue.pull_request||!reporterId(issue))return false;
+  const report=parseBrokenReport(issue);
+  if(!report)return false;
+  const target=removeChannel(playlist,report.channel);
+  return !!target&&target.id===channel.id&&target.stream===channel.stream;
+}
+async function matchingReports(current,playlist,channel,token){
+  const found=new Map([[current.number,current]]);
+  // Search open issues, not comments; one distinct GitHub account is one vote.
+  for(let page=1;page<=10;page++){
+    const batch=await gh(ROOT+'/issues?state=open&sort=created&direction=asc&per_page=100&page='+page,token);
+    for(const p of batch)if(reportFor(p,playlist,channel))found.set(p.number,p);
+    if(batch.length<100)break;
+  }
+  return [...found.values()].filter(p=>reportFor(p,playlist,channel)).sort((a,b)=>a.number-b.number);
+}
+function distinctReports(reports){
+  const byAuthor=new Map();
+  for(const p of reports)if(!byAuthor.has(reporterId(p)))byAuthor.set(reporterId(p),p);
+  return [...byAuthor.values()];
+}
+async function reviewBrokenReport(issue,sender,token){
+  let current=await gh(ROOT+'/issues/'+issue.number,token);
+  if(!sameIssue(current,issue))return {status:'stale'};
+  // Only process a new report sent by its actual GitHub author.
+  if(!reporterId(current)||current.user.id!==sender?.id||sender?.type!=='User')return {status:'ignored'};
+  const report=parseBrokenReport(current);
+  if(!report){await labelIssue(issue.number,'do sprawdzenia',token);return {status:'needs-review'};}
+  for(let attempt=0;attempt<3;attempt++){
+    const {base,playlist}=await currentPlaylist(token);
+    const channel=removeChannel(playlist,report.channel);
+    if(!channel){await labelIssue(issue.number,'do sprawdzenia',token);return {status:'unknown-channel'};}
+    const reports=await matchingReports(current,playlist,channel,token);
+    const votes=distinctReports(reports);
+    const ownerDecision=isOwner(current.user)&&isOwner(sender);
+    if(!ownerDecision&&votes.length<REPORT_THRESHOLD){
+      const latest=await gh(ROOT+'/issues/'+issue.number,token);
+      if(!sameIssue(latest,current)||reporterId(latest)!==reporterId(current))return {status:'stale'};
+      if(votes.some(p=>reporterId(p)===reporterId(current)&&p.number!==current.number)){
+        await closeDuplicate(issue.number,token);return {status:'duplicate-closed'};
+      }
+      await labelIssue(issue.number,WAITING_REPORT,token);
+      return {status:'waiting-reports',count:votes.length,required:REPORT_THRESHOLD};
+    }
+    const selected=ownerDecision?[current]:votes.slice(0,REPORT_THRESHOLD);
+    const commit=await gh(ROOT+'/git/commits/'+base,token);
+    const tree=await gh(ROOT+'/git/trees',token,'POST',{base_tree:commit.tree.sha,tree:[{path:'index.m3u',mode:'100644',type:'blob',content:channel.playlist}]});
+    const newCommit=await gh(ROOT+'/git/commits',token,'POST',{message:'Usuń niedziałający kanał ze zgłoszenia #'+issue.number,tree:tree.sha,parents:[base]});
+    // Verify every author and unchanged report immediately before committing.
+    const rechecked=await Promise.all(selected.map(p=>gh(ROOT+'/issues/'+p.number,token)));
+    if(rechecked.some((fresh,i)=>!sameIssue(fresh,selected[i])||reporterId(fresh)!==reporterId(selected[i])||!reportFor(fresh,playlist,channel)))return {status:'stale-reports'};
+    if(ownerDecision&&!isOwner(rechecked[0].user))return {status:'ignored'};
+    try{await gh(ROOT+'/git/refs/heads/'+BASE,token,'PATCH',{sha:newCommit.sha,force:false});}
+    catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e;}
+    // Only close reports that still describe the exact channel just removed.
+    for(const p of reports){
+      const fresh=await gh(ROOT+'/issues/'+p.number,token);
+      if(!reportFor(fresh,playlist,channel)||!sameIssue(fresh,p))continue;
+      await labelIssue(p.number,REMOVED,token);
+      await gh(ROOT+'/issues/'+p.number,token,'PATCH',{state:'closed',state_reason:'completed'});
+    }
+    return {status:'removed',count:ownerDecision?1:votes.length,ownerDecision,commit:newCommit.sha};
+  }
+  return {status:'retry-required'};
+}
+
 export default async function handler(req,res) {
   if(req.method==='GET')return res.status(200).json({service:'pl-iptv-bot',configured:!!(process.env.GITHUB_APP_ID&&process.env.GITHUB_PRIVATE_KEY&&process.env.GITHUB_WEBHOOK_SECRET)});
   if(req.method!=='POST')return res.status(405).end();
@@ -143,7 +217,7 @@ export default async function handler(req,res) {
   if(approving&&(!isOwner(payload.sender)||payload.label?.name!==APPROVAL||!issue.title.startsWith('[Kanał]:')))return res.status(200).json({status:'ignored'});
   let t;try{t=await installationToken(payload);}catch(e){console.error('Błąd autoryzacji:',e.status??'local',e.stage??'');return res.status(502).json({status:'github-error'});}
   try{
-    const result=approving?await addApprovedChannel(issue,t):await reviewIssue(issue,t);
+    const result=approving?await addApprovedChannel(issue,t):issue.title.startsWith('[Strumień]:')?await reviewBrokenReport(issue,payload.sender,t):await reviewIssue(issue,t);
     return res.status(200).json(result);
   }catch(e){
     if(e.status){console.error('Błąd obsługi zgłoszenia:',e.status,e.stage??'');return res.status(502).json({status:'github-error'});}

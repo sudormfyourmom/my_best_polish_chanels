@@ -7,7 +7,8 @@ class PlaylistTest(unittest.TestCase):
         text = PLAYLIST.read_text()
         ids = re.findall(r'tvg-id="([^"]+)"', text)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue({"TVN.pl@SD","TVN7.pl@SD","TVN24.pl@SD","TVNTurbo.pl@SD","Polsat.pl@SD","PolsatNews.pl@SD"}.issubset(ids))
+        self.assertTrue(text.startswith('#EXTM3U'))
+        self.assertEqual(len(ids),len(re.findall(r'^#EXTINF:',text,re.M)))
         self.assertNotIn('group-title="TVP"', text)
 
 if __name__ == '__main__':

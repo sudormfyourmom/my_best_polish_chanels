@@ -1,6 +1,6 @@
 # Bot kanałów PL-IPTV
 
-Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` dopiero po zatwierdzeniu przez właściciela repozytorium. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia automatycznie oznacza i zamyka; nie usuwa kanałów ani historii zgłoszeń.
+Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` dopiero po zatwierdzeniu przez właściciela repozytorium. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia oznacza i zamyka, zachowując historię. Niedziałające kanały może usuwać na podstawie reguły poniżej.
 
 ## Zatwierdzanie kanału
 
@@ -9,6 +9,10 @@ Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pli
 3. Na koncie właściciela `sudormfyourmom` dodaj etykietę `zatwierdzone`.
 4. Bot ponownie sprawdzi treść, duplikaty oraz stan zatwierdzenia i zapisze wyłącznie playlistę na gałęzi main. Po zapisie etykieta zmieni się na `dodane`.
 5. Po zmianie zgłoszenia należy zatwierdzić jego aktualną wersję.
+
+## Zgłoszenie niedziałającego kanału
+
+W formularzu „Zgłoś niedziałający strumień” wpisz dokładną nazwę lub TVG i wybierz „Strumień nie uruchamia się”. Zgłoszenie właściciela usuwa kanał natychmiast. Zgłoszenia pozostałych osób są zliczane według różnych kont GitHub: trzecie otwarte zgłoszenie usuwa wyłącznie pasujący kanał. Powtórne zgłoszenie z tego samego konta nie zwiększa wyniku. Błędy z logo, jakością i innymi problemami są sprawdzane ręcznie. Bot nie pobiera strumieni; opiera się na zgłoszeniach. Zmiana jest odwracalna przez historię Git.
 
 ## Konfiguracja
 
@@ -27,3 +31,6 @@ Lokalne testy: `npm test`. Testy korzystają z atrap usług, bez sekretów i pob
 - `do sprawdzenia`: wymaga ręcznego sprawdzenia.
 - `zatwierdzone`: polecenie zatwierdzenia wyłącznie przez właściciela.
 - `dodane`: zatwierdzony kanał został zapisany.
+
+- `oczekuje na potwierdzenie`: zgłoszono awarię, potrzeba łącznie 3 różnych kont.
+- `usunięte`: kanał usunięty z playlisty po spełnieniu reguły.
