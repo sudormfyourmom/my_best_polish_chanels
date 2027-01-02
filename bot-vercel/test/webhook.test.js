@@ -16,8 +16,8 @@ async function run(p,{signed=true,eventName='issues'}={}) {
   const res={status(n){this.code=n;return this;},json(x){this.data=x;},end(){}};
   await handler(req,res);return res;
 }
-function mock({labels=['do sprawdzenia','manual'],playlist='#EXTM3U\n',body=validBody,earlier=[],conflict=false}={}) {
-  let current={...event.issue,body,labels:labels.map(name=>({name}))}, head='a'.repeat(40),nextPlaylist=playlist;
+function mock({labels=['do sprawdzenia','manual'],playlist='#EXTM3U\n',body=validBody,earlier=[],conflict=false,author=stranger}={}) {
+  let current={...event.issue,body,user:author,labels:labels.map(name=>({name}))}, head='a'.repeat(40),nextPlaylist=playlist;
   const calls=[];
   global.fetch=async (url,options)=>{
     const payload=options.body&&JSON.parse(options.body),path=new URL(url).pathname,method=options.method;
@@ -108,4 +108,31 @@ test('already added issue not closed or re-added when webhook retried',async()=>
  const m=mock({labels:['dodane'],playlist:duplicatePlaylist});
  assert.equal((await run(event)).data.status,'added');
  assert.equal(m.current().state,'open');assert.ok(!m.calls.some(x=>x.path.includes('/git/')));
+});
+
+
+test('owner opens valid issue and bot adds channel without manual approval label',async()=>{
+  const m=mock({author:owner});
+  const p={...event,issue:{...event.issue,user:owner},sender:owner};
+  assert.equal((await run(p)).data.status,'added');
+  assert.match(m.playlist(),/Example\.pl@SD/);
+  assert.deepEqual(m.current().labels.map(x=>x.name).sort(),['dodane','manual']);
+});
+test('owner duplicate still gets closed automatically',async()=>{
+  const m=mock({author:owner,playlist:duplicatePlaylist});
+  const p={...event,issue:{...event.issue,user:owner},sender:owner};
+  assert.equal((await run(p)).data.status,'duplicate-closed');
+  assert.equal(m.current().state,'closed');assert.equal(m.playlist(),duplicatePlaylist);
+});
+test('owner editing another user issue does not auto publish it',async()=>{
+  const m=mock({author:stranger});
+  const p={...event,action:'edited',issue:{...event.issue,user:stranger},sender:owner};
+  assert.equal((await run(p)).data.status,'needs-review');
+  assert.equal(m.playlist(),'#EXTM3U\n');
+});
+test('owner auto submission still requires legal authorization checkbox',async()=>{
+  const bad=validBody.replace('[x]','[ ]'),m=mock({author:owner,body:bad});
+  const p={...event,issue:{...event.issue,user:owner,body:bad},sender:owner};
+  assert.equal((await run(p)).data.status,'invalid-proposal');
+  assert.equal(m.playlist(),'#EXTM3U\n');
 });

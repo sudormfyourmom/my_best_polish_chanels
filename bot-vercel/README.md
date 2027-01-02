@@ -1,8 +1,12 @@
 # Bot kanałów PL-IPTV
 
-Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` dopiero po zatwierdzeniu przez właściciela repozytorium. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia oznacza i zamyka, zachowując historię. Niedziałające kanały może usuwać na podstawie reguły poniżej.
+Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` po automatycznej walidacji zgłoszenia właściciela lub jego zatwierdzeniu propozycji innej osoby. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia oznacza i zamyka, zachowując historię. Niedziałające kanały może usuwać na podstawie reguły poniżej.
 
 ## Zatwierdzanie kanału
+
+1. Właściciel może dodać kanał przez wypełnienie formularza i potwierdzenie praw do transmisji. Bot sprawdza pola, duplikaty i sam zapisuje poprawne zgłoszenie bez dodatkowej etykiety.
+
+Dla zgłoszeń innych osób:
 
 1. Otwórz zgłoszenie w Issues.
 2. Sprawdź poprawność adresu, prawa do publicznego użycia oraz opcjonalne logo.

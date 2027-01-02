@@ -32,7 +32,7 @@ Wybierz jeden z [formularzy zgłoszeń](https://github.com/sudormfyourmom/pl-ipt
 - Niedziałający strumień.
 - Problem z logo.
 
-Bot sprawdza poprawność zgłoszeń. Duplikaty oznacza i zamyka, nie usuwając kanałów. Właściciel ręcznie sprawdza prawa do użycia adresu i nadaje etykietę `zatwierdzone`; bot zapisuje zweryfikowany kanał w playliście i nadaje etykietę `dodane`. Bot nie pobiera zgłoszonych strumieni. Zgłoszenie niedziałającego kanału od właściciela usuwa go z playlisty od razu; pozostałych użytkowników obowiązuje próg trzech różnych kont. Inne problemy wymagają sprawdzenia.
+Bot sprawdza poprawność zgłoszeń. Duplikaty oznacza i zamyka, nie usuwając kanałów. Poprawne zgłoszenia właściciela, wraz z potwierdzeniem uprawnień, bot dodaje automatycznie. Propozycje innych użytkowników wymagają sprawdzenia praw do użycia adresu przez właściciela i etykiety `zatwierdzone`. Po zapisie bot nadaje etykietę `dodane`. Bot nie pobiera zgłoszonych strumieni. Zgłoszenie niedziałającego kanału od właściciela usuwa go z playlisty od razu; pozostałych użytkowników obowiązuje próg trzech różnych kont. Inne problemy wymagają sprawdzenia.
 
 Instrukcja konfiguracji: [bot kanałów](bot-vercel/README.md).
 

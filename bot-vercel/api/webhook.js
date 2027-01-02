@@ -59,7 +59,7 @@ export async function labelIssue(number,label,token) {
 function labelNames(issue){return (issue.labels??[]).map(x=>typeof x==='string'?x:x.name);}
 function sameIssue(current,expected){return current?.state==='open' && current.title===expected.title && current.body===expected.body;}
 function isOwner(sender){return sender?.type==='User'&&sender.id===OWNER_ID&&sender.login===OWNER_LOGIN;}
-function approved(current,expected){return sameIssue(current,expected)&&labelNames(current).includes(APPROVAL);}
+function approved(current,expected,automatic=false){return sameIssue(current,expected)&&(automatic?(isOwner(current.user)&&isOwner(expected.user)):labelNames(current).includes(APPROVAL));}
 async function currentPlaylist(token) {
   const ref=await gh(ROOT+'/git/ref/heads/'+BASE,token), base=ref.object.sha;
   const file=await gh(ROOT+'/contents/index.m3u?ref='+base,token);
@@ -99,9 +99,9 @@ async function reviewIssue(issue,token) {
   await labelIssue(issue.number,'do sprawdzenia',token);
   return {status:'needs-review'};
 }
-async function addApprovedChannel(issue,token) {
+async function addApprovedChannel(issue,token,automatic=false) {
   let current=await gh(ROOT+'/issues/'+issue.number,token);
-  if(!approved(current,issue))return {status:'stale-approval'};
+  if(!approved(current,issue,automatic))return {status:'stale-approval'};
   if(labelNames(current).includes('dodane')){
     await labelIssue(issue.number,'dodane',token);return {status:'added'};
   }
@@ -111,14 +111,14 @@ async function addApprovedChannel(issue,token) {
   for(let attempt=0;attempt<3;attempt++){
     const {base,playlist}=await currentPlaylist(token);
     const fresh=await gh(ROOT+'/issues/'+issue.number,token);
-    if(!approved(fresh,issue))return {status:'stale-approval'};
+    if(!approved(fresh,issue,automatic))return {status:'stale-approval'};
     if(candidateIsDuplicate(playlist,c)){await closeDuplicate(issue.number,token);return {status:'duplicate-closed'};}
     const updated=addChannel(playlist,c);
     const commit=await gh(ROOT+'/git/commits/'+base,token);
     const tree=await gh(ROOT+'/git/trees',token,'POST',{base_tree:commit.tree.sha,tree:[{path:'index.m3u',mode:'100644',type:'blob',content:updated.playlist}]});
     const newCommit=await gh(ROOT+'/git/commits',token,'POST',{message:'Dodaj zatwierdzony kanał ze zgłoszenia #'+issue.number,tree:tree.sha,parents:[base]});
     current=await gh(ROOT+'/issues/'+issue.number,token);
-    if(!approved(current,issue))return {status:'stale-approval'};
+    if(!approved(current,issue,automatic))return {status:'stale-approval'};
     try{await gh(ROOT+'/git/refs/heads/'+BASE,token,'PATCH',{sha:newCommit.sha,force:false});}
     catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e;}
     await labelIssue(issue.number,'dodane',token);
@@ -217,7 +217,8 @@ export default async function handler(req,res) {
   if(approving&&(!isOwner(payload.sender)||payload.label?.name!==APPROVAL||!issue.title.startsWith('[Kanał]:')))return res.status(200).json({status:'ignored'});
   let t;try{t=await installationToken(payload);}catch(e){console.error('Błąd autoryzacji:',e.status??'local',e.stage??'');return res.status(502).json({status:'github-error'});}
   try{
-    const result=approving?await addApprovedChannel(issue,t):issue.title.startsWith('[Strumień]:')?await reviewBrokenReport(issue,payload.sender,t):await reviewIssue(issue,t);
+    const automatic=!approving&&issue.title.startsWith('[Kanał]:')&&isOwner(issue.user)&&isOwner(payload.sender);
+    const result=approving||automatic?await addApprovedChannel(issue,t,automatic):issue.title.startsWith('[Strumień]:')?await reviewBrokenReport(issue,payload.sender,t):await reviewIssue(issue,t);
     return res.status(200).json(result);
   }catch(e){
     if(e.status){console.error('Błąd obsługi zgłoszenia:',e.status,e.stage??'');return res.status(502).json({status:'github-error'});}

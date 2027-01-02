@@ -1,5 +1,5 @@
 name: Dodaj kanał
-description: Zaproponuj legalnie dostępny kanał do zatwierdzenia przez właściciela.
+description: Właściciel: poprawne zgłoszenie kanału dodaje bot. Pozostałe propozycje wymagają sprawdzenia.
 title: "[Kanał]: "
 labels: ["do sprawdzenia"]
 body:
