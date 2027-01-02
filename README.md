@@ -72,3 +72,7 @@ Open `http://127.0.0.1:8787/index.m3u` in the same machine or network namespace.
 The helper only listens on loopback. It does not relay video or bypass provider restrictions. TVP may restrict playback by location, program rights or client. A 403 response means access was denied. Try the official player. Use only streams you are authorized to watch.
 
 This project hosts no video and is unaffiliated with the broadcasters.
+
+## Contribute a channel
+
+Use the [issue forms](https://github.com/sudormfyourmom/pl-iptv/issues/new/choose) to propose an authorized channel or report a stream/EPG problem. The [channel bot](bot-vercel/README.md) prepares a pull request for valid new-channel proposals when configured; a maintainer reviews every change before merging.

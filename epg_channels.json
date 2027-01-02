@@ -1,0 +1,34 @@
+{
+  "TVP.1.pl": {
+    "tvg_id": "TVP1.pl@SD",
+    "teleman": "TVP-1"
+  },
+  "TVP.2.pl": {
+    "tvg_id": "TVP2.pl@SD",
+    "teleman": "TVP-2"
+  },
+  "TVN.pl": {
+    "tvg_id": "TVN.pl@SD",
+    "teleman": "TVN"
+  },
+  "TVN.7.pl": {
+    "tvg_id": "TVN7.pl@SD",
+    "teleman": "TVN-Siedem"
+  },
+  "TVN.24.pl": {
+    "tvg_id": "TVN24.pl@SD",
+    "teleman": "TVN24"
+  },
+  "TVN.Turbo.pl": {
+    "tvg_id": "TVNTurbo.pl@SD",
+    "teleman": "TVN-Turbo"
+  },
+  "Polsat.pl": {
+    "tvg_id": "Polsat.pl@SD",
+    "teleman": "Polsat"
+  },
+  "Polsat.News.pl": {
+    "tvg_id": "PolsatNews.pl@SD",
+    "teleman": "Polsat-News"
+  }
+}

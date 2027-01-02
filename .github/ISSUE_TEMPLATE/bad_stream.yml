@@ -1,0 +1,33 @@
+name: Report a broken stream
+description: Report a problem with an existing channel.
+title: "[Stream]: "
+body:
+  - type: input
+    id: channel
+    attributes:
+      label: Channel name or TVG ID
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - Stream does not start
+        - Buffering or poor quality
+        - Wrong channel
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: Include the player, timestamp and error; never paste credentials.
+    validations:
+      required: true
+  - type: input
+    id: alternative
+    attributes:
+      label: Authorized replacement URL (optional)
+      description: Public stable HTTPS URL only; this report is reviewed manually.

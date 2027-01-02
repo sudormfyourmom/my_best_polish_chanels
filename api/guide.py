@@ -1,6 +1,7 @@
 """Generate Jellyfin XMLTV with matching playlist IDs and programme artwork."""
 import gzip
 import html
+import json
 import io
 import re
 import xml.etree.ElementTree as ET
@@ -10,12 +11,9 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 SOURCE = "https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz"
-STATIONS = {
-    "TVP.1.pl": "TVP-1", "TVP.2.pl": "TVP-2", "TVN.pl": "TVN",
-    "TVN.7.pl": "TVN-Siedem", "TVN.24.pl": "TVN24",
-    "TVN.Turbo.pl": "TVN-Turbo", "Polsat.pl": "Polsat",
-    "Polsat.News.pl": "Polsat-News",
-}
+ROOT = Path(__file__).resolve().parents[1]
+def stations():
+    return json.loads((ROOT / "epg_channels.json").read_text(encoding="utf-8"))
 
 
 def key(title):
@@ -40,9 +38,10 @@ def photos(station):
     return result
 
 
-def generate(stream, pictures):
-    playlist = (Path(__file__).resolve().parents[1] / "index.m3u").read_text()
-    channels = {cid.split(".")[0]: (cid, name, logo) for cid, name, logo in
+def generate(stream, pictures, mappings=None):
+    mappings = stations() if mappings is None else mappings
+    playlist = (ROOT / "index.m3u").read_text(encoding="utf-8")
+    channels = {cid: (cid, name, logo) for cid, name, logo in
                 re.findall(r'tvg-id="([^"]+)" tvg-name="([^"]+)" tvg-logo="([^"]+)"', playlist)}
     root = ET.Element("tv")
     for cid, name, logo in channels.values():
@@ -54,10 +53,10 @@ def generate(stream, pictures):
         if show.tag != "programme":
             continue
         source = show.get("channel")
-        if source not in STATIONS:
+        if source not in mappings or mappings[source]["tvg_id"] not in channels:
             show.clear()
             continue
-        cid, _, logo = channels[source[:-3].replace(".", "")]
+        cid, _, logo = channels[mappings[source]["tvg_id"]]
         seen.add(cid)
         show.set("channel", cid)
         if show.find("icon") is None:
@@ -70,14 +69,14 @@ def generate(stream, pictures):
                          "previously-shown", "premiere", "new", "subtitles")), len(show))
             show.insert(pos, ET.Element("icon", src=src))
         root.append(show)
-    if len(seen) != len(channels):
-        raise ValueError("Incomplete guide")
+    if channels and not seen:
+        raise ValueError("No matching programmes in source guide")
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def build():
     with ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = {k: pool.submit(photos, v) for k, v in STATIONS.items()}
+        jobs = {k: pool.submit(photos, v["teleman"]) for k, v in stations().items() if v.get("teleman")}
         with urlopen(Request(SOURCE, headers={"User-Agent": "PolishTVGuide/1.0"}), timeout=15) as response:
             data = response.read(24000000)
         return generate(gzip.GzipFile(fileobj=io.BytesIO(data)),

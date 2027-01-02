@@ -1,0 +1,59 @@
+name: Add a channel
+description: Suggest a legally available Polish TV channel and matching EPG.
+title: "[Channel]: "
+body:
+  - type: input
+    id: channel_name
+    attributes:
+      label: Channel name
+      placeholder: Example TV
+    validations:
+      required: true
+  - type: input
+    id: tvg_id
+    attributes:
+      label: Playlist TVG ID
+      placeholder: ExampleTV.pl@SD
+    validations:
+      required: true
+  - type: input
+    id: group
+    attributes:
+      label: Group
+      placeholder: Public
+    validations:
+      required: true
+  - type: input
+    id: stream
+    attributes:
+      label: Authorized stream URL
+      description: Public HTTPS M3U8 URL, no credentials or private stream tokens.
+    validations:
+      required: true
+  - type: input
+    id: logo
+    attributes:
+      label: Logo URL
+      description: Public HTTPS image URL that may be used for this channel.
+    validations:
+      required: true
+  - type: input
+    id: epg_id
+    attributes:
+      label: EPG source ID
+      description: Exact channel ID in the existing EPGShare PL1 XMLTV feed.
+      placeholder: Example.TV.pl
+    validations:
+      required: true
+  - type: input
+    id: teleman
+    attributes:
+      label: Teleman station
+      description: Optional station slug for programme artwork.
+  - type: checkboxes
+    id: authorization
+    attributes:
+      label: Authorization
+      options:
+        - label: I confirm the proposed URLs are authorized for public use and contain no secrets.
+          required: true

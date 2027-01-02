@@ -1,0 +1,28 @@
+name: Report an EPG or artwork problem
+description: Report an incorrect guide, channel logo or programme thumbnail.
+title: "[EPG]: "
+body:
+  - type: input
+    id: channel
+    attributes:
+      label: Channel name or TVG ID
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - Missing programmes
+        - Incorrect programmes or times
+        - Wrong logo or thumbnail
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: Include the programme, date, and expected result.
+    validations:
+      required: true
