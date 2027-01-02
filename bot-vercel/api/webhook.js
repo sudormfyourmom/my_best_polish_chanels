@@ -57,7 +57,7 @@ export async function labelIssue(number,label,token) {
 }
 export async function makePr(p,c,token) {
   const issueNo=p.issue.number;
-  const branch='bot/channel-'+createHash('sha256').update(c.epg.toLowerCase()).digest('hex').slice(0,20);
+  const branch='bot/channel-'+createHash('sha256').update((c.epg??c.id).toLowerCase()).digest('hex').slice(0,20);
   const title='Propozycja kanału ze zgłoszenia #'+issueNo;
   const existing=await gh(ROOT+'/pulls?state=all&head='+encodeURIComponent('sudormfyourmom:'+branch),token);
   if(existing.length) return {status:existing.some(x=>x.title===title&&x.state==='open')?'already-proposed':'duplicate'};
@@ -83,7 +83,7 @@ export async function makePr(p,c,token) {
   const newCommit=await gh(ROOT+'/git/commits',token,'POST',{message:title,tree:tree.sha,parents:[base]});
   try {await gh(ROOT+'/git/refs',token,'POST',{ref:'refs/heads/'+branch,sha:newCommit.sha});}
   catch(e) {if(e.status===422)return {status:'branch-exists-review-required'};throw e;}
-  const pr=await gh(ROOT+'/pulls',token,'POST',{title,head:branch,base:BASE,body:'Propozycja aktualizacji danych ze zgłoszenia #'+issueNo+'. Przed scaleniem sprawdź uprawnienia, adres strumienia, logo i źródło EPG. Bot nie pobiera ani nie weryfikuje praw do zgłoszonych linków. Nie scala PR automatycznie.',draft:false});
+  const pr=await gh(ROOT+'/pulls',token,'POST',{title,head:branch,base:BASE,body:'Propozycja aktualizacji danych ze zgłoszenia #'+issueNo+'. Przed scaleniem sprawdź uprawnienia i adres strumienia oraz opcjonalne logo i EPG. Bot nie pobiera ani nie weryfikuje praw do zgłoszonych linków. Nie scala PR automatycznie.',draft:false});
   return {status:'proposed',number:pr.number,komunikat:'Utworzono propozycję do zatwierdzenia.'};
 }
 export function linkedIssue(pr) {

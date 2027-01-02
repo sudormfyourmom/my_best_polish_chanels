@@ -21,3 +21,5 @@ Lokalne testy: `npm test`. Testy korzystają z atrap usług, bez sekretów i bez
 - `do sprawdzenia`: dane wymagają sprawdzenia lub zgłoszono problem.
 - `oczekuje na PR`: bot przygotował propozycję zmian.
 - `dodane`: PR bota został scalony przez opiekuna projektu.
+
+Logo, identyfikator EPG oraz TVG są opcjonalne. Bez TVG bot tworzy ID z nazwy kanału; bez EPG dodaje sam kanał, bez wymyślania danych programu. Bez logo kanał pozostaje bez grafiki, chyba że źródło EPG zawiera miniaturę.

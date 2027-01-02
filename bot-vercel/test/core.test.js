@@ -39,6 +39,12 @@ test('reject private URLs',()=>assert.throws(()=>parseIssue({...issue,body:issue
 test('reject URLs with tokens',()=>assert.throws(()=>parseIssue({...issue,body:issue.body.replace('live.m3u8','live.m3u8?token=abc')})));
 test('reject malformed name',()=>assert.throws(()=>parseIssue({...issue,body:issue.body.replace('Example TV','Example "TV"')})));
 test('require authorization',()=>assert.throws(()=>parseIssue({...issue,body:issue.body.replace('[x]','[ ]')})));
-test('reject missing required identifier',()=>assert.throws(()=>parseIssue({...issue,body:issue.body.replace('### Identyfikator TVG\n\nExample.pl@SD\n\n','')})));
+test('generate TVG when omitted',()=>assert.equal(parseIssue({...issue,body:issue.body.replace('### Identyfikator TVG\n\nExample.pl@SD\n\n','')}).id,'ExampleTV.pl@SD'));
 test('reject TVP channels',()=>{let c=parseIssue(issue);assert.throws(()=>addChannel('#EXTM3U\n',{}, {...c,group:'TVP'}));});
 test('reject duplicate by name with different IDs',()=>{let c=parseIssue(issue),a=addChannel('#EXTM3U\n',{},c);assert.throws(()=>addChannel(a.playlist,a.mappings,{...c,id:'Other.pl@SD',epg:'Other.pl',stream:'https://example.com/other.m3u8'}));});
+
+test('logo and EPG can be omitted',()=>{
+ const body=issue.body.replace('https://example.com/logo.png','_No response_').replace('Example.TV.pl','_No response_');
+ const c=parseIssue({...issue,body});assert.equal(c.logo,null);assert.equal(c.epg,null);
+ const a=addChannel('#EXTM3U\n',{},c);assert.match(a.playlist,/tvg-logo=""/);assert.deepEqual(a.mappings,{});
+});

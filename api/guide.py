@@ -42,12 +42,13 @@ def generate(stream, pictures, mappings=None):
     mappings = stations() if mappings is None else mappings
     playlist = (ROOT / "index.m3u").read_text(encoding="utf-8")
     channels = {cid: (cid, name, logo) for cid, name, logo in
-                re.findall(r'tvg-id="([^"]+)" tvg-name="([^"]+)" tvg-logo="([^"]+)"', playlist)}
+                re.findall(r'tvg-id="([^"]+)" tvg-name="([^"]+)" tvg-logo="([^"]*)"', playlist)}
     root = ET.Element("tv")
     for cid, name, logo in channels.values():
         channel = ET.SubElement(root, "channel", id=cid)
         ET.SubElement(channel, "display-name").text = name
-        ET.SubElement(channel, "icon", src=logo)
+        if logo:
+            ET.SubElement(channel, "icon", src=logo)
     seen = set()
     for _, show in ET.iterparse(stream):
         if show.tag != "programme":
@@ -67,7 +68,8 @@ def generate(stream, pictures, mappings=None):
             pos = next((i for i, child in enumerate(show) if child.tag in
                         ("url", "country", "episode-num", "video", "audio", "rating",
                          "previously-shown", "premiere", "new", "subtitles")), len(show))
-            show.insert(pos, ET.Element("icon", src=src))
+            if src:
+                show.insert(pos, ET.Element("icon", src=src))
         root.append(show)
     if channels and not seen:
         raise ValueError("No matching programmes in source guide")

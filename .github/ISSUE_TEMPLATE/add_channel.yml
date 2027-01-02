@@ -15,8 +15,7 @@ body:
     attributes:
       label: Identyfikator TVG
       placeholder: ExampleTV.pl@SD
-    validations:
-      required: true
+      description: Opcjonalny. Jeśli puste, bot utworzy identyfikator z nazwy.
   - type: input
     id: group
     attributes:
@@ -35,21 +34,17 @@ body:
     id: logo
     attributes:
       label: Adres logo
-      description: Publiczny adres HTTPS do obrazu, którego można używać.
-    validations:
-      required: true
+      description: Opcjonalny publiczny adres HTTPS do obrazu, którego można używać.
   - type: input
     id: epg_id
     attributes:
       label: Identyfikator EPG
-      description: Dokładny identyfikator kanału w źródle EPGShare PL1 XMLTV.
-    validations:
-      required: true
+      description: Opcjonalny identyfikator kanału w źródle EPGShare PL1 XMLTV.
   - type: input
     id: teleman
     attributes:
       label: Stacja Teleman
-      description: Opcjonalny identyfikator stacji dla miniatur programów.
+      description: Opcjonalny identyfikator stacji dla miniatur. Używany wraz z identyfikatorem EPG.
   - type: checkboxes
     id: authorization
     attributes:
