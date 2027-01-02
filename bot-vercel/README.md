@@ -16,7 +16,7 @@ Dla zgłoszeń innych osób z nieznanych źródeł:
 
 ## Zaufane źródła społeczności
 
-Plik `trusted_sources.json` zawiera zatwierdzone przez właściciela źródła transmisji, do których projekt ma prawa, oraz dozwolone źródła logo. Każde źródło ma dokładny origin HTTPS i zakres ścieżek (`path_prefix`, kończący się ukośnikiem). Lista początkowo jest pusta, dopóki właściciel nie potwierdzi źródeł. Przykład struktury (adres fikcyjny, nie dodawać jako prawdziwego źródła):
+Plik `trusted_sources.json` zawiera zatwierdzone przez właściciela źródła transmisji, do których projekt ma prawa, oraz dozwolone źródła logo. Każde źródło ma dokładny origin HTTPS i zakres ścieżek (`path_prefix`, kończący się ukośnikiem) albo jeden dokładny adres (`exact_path`). Opcjonalne `channel_names` ogranicza dopuszczalne nazwy. Lista zawiera tylko źródła odpowiednio sprawdzone na oficjalnych stronach (zob. [lista źródeł](TRUSTED_SOURCES.md)). Przykład struktury (adres fikcyjny, nie dodawać jako prawdziwego źródła):
 
 ```json
 {"streams":[{"origin":"https://example.com","path_prefix":"/public/"}],"logo_origins":["https://example.com"]}

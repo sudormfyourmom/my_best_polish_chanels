@@ -105,9 +105,11 @@ export function isTrustedSubmission(candidate,sources) {
     const path=stream.pathname;
     if(/%(?:2f|5c|2e)/i.test(path))return false;
     const valid=sources.streams.some(rule=>{
-      if(typeof rule?.origin!=='string'||typeof rule?.path_prefix!=='string')return false;
-      if(!/^\/(?:[A-Za-z0-9._~@-]+\/)*$/.test(rule.path_prefix)||rule.path_prefix.split('/').includes('..'))return false;
-      return rule.origin===stream.origin&&path.startsWith(rule.path_prefix);
+      if(typeof rule?.origin!=='string'||rule.origin!==stream.origin)return false;
+      if(rule.channel_names!==undefined&&(!Array.isArray(rule.channel_names)||typeof candidate.name!=='string'||!rule.channel_names.some(name=>typeof name==='string'&&normalized(name)===normalized(candidate.name))))return false;
+      if(typeof rule.exact_path==='string')return rule.exact_path===path;
+      if(typeof rule.path_prefix!=='string'||!/^\/(?:[A-Za-z0-9._~@-]+\/)*$/.test(rule.path_prefix)||rule.path_prefix.split('/').includes('..'))return false;
+      return path.startsWith(rule.path_prefix);
     });
     if(!valid)return false;
     if(!candidate.logo)return true;

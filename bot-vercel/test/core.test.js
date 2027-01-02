@@ -53,3 +53,14 @@ test('community trust requires exact HTTPS origin, prefix and optional trusted l
   assert.equal(isTrustedSubmission({...base,logo:'https://untrusted.example.net/logo.png'},config),false);
   assert.equal(isTrustedSubmission({...base,logo:'https://images.example.com/logo.png'},config),true);
 });
+
+
+test('single approved exact path and channel aliases do not trust entire CDN',async()=>{
+  const {isTrustedSubmission}=await import('../core.js');
+  const config={streams:[{origin:'https://example.com',exact_path:'/hls/channel.m3u8',channel_names:['Example TV','Example']}],logo_origins:[]};
+  const base={name:'example tv',stream:'https://example.com/hls/channel.m3u8',logo:null};
+  assert.equal(isTrustedSubmission(base,config),true);
+  assert.equal(isTrustedSubmission({...base,name:'Other TV'},config),false);
+  assert.equal(isTrustedSubmission({...base,stream:'https://example.com/hls/other.m3u8'},config),false);
+  assert.equal(isTrustedSubmission({...base,stream:'https://example.com/hls/channel.m3u8?secret=1'},config),false);
+});

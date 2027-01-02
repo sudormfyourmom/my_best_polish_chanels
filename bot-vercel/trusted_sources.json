@@ -1,4 +1,21 @@
 {
-  "streams": [],
-  "logo_origins": []
+  "streams": [
+    {
+      "origin": "https://stream.herissons.cloud",
+      "exact_path": "/hls/tvluban.m3u8",
+      "channel_names": [
+        "Telewizja Lubań",
+        "TV Lubań",
+        "Telewizja Luban",
+        "TV Luban",
+        "TVL"
+      ],
+      "source_page": "https://tvluban.pl/zasieg/",
+      "https_evidence": "https://tvluban.pl/tvl/",
+      "verified_on": "2027-01-02"
+    }
+  ],
+  "logo_origins": [
+    "https://tvluban.pl"
+  ]
 }
