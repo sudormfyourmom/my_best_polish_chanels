@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual, sign } from 'node:crypto';
 import { request as httpsRequest } from 'node:https';
-import { parseIssue, addChannel, parseBrokenReport, removeChannel } from '../core.js';
+import { parseIssue, addChannel, parseBrokenReport, removeChannel, isTrustedSubmission } from '../core.js';
+import trustedSources from '../trusted_sources.json' with {type:'json'};
 const REPO='sudormfyourmom/pl-iptv', REPO_ID=1510510625, BASE='main';
 const ROOT='/repos/'+REPO;
 const OWNER_ID=281262350, OWNER_LOGIN='sudormfyourmom', INSTALLATION_ID=200512778;
@@ -59,7 +60,12 @@ export async function labelIssue(number,label,token) {
 function labelNames(issue){return (issue.labels??[]).map(x=>typeof x==='string'?x:x.name);}
 function sameIssue(current,expected){return current?.state==='open' && current.title===expected.title && current.body===expected.body;}
 function isOwner(sender){return sender?.type==='User'&&sender.id===OWNER_ID&&sender.login===OWNER_LOGIN;}
-function approved(current,expected,automatic=false){return sameIssue(current,expected)&&(automatic?(isOwner(current.user)&&isOwner(expected.user)):labelNames(current).includes(APPROVAL));}
+function approved(current,expected,automatic=false,sources=trustedSources){
+  if(!sameIssue(current,expected))return false;
+  if(automatic==='owner')return isOwner(current.user)&&isOwner(expected.user);
+  if(automatic==='trusted')return !!reporterId(current)&&reporterId(current)===reporterId(expected)&&isTrustedSubmission(parseIssue(current),sources);
+  return labelNames(current).includes(APPROVAL);
+}
 async function currentPlaylist(token) {
   const ref=await gh(ROOT+'/git/ref/heads/'+BASE,token), base=ref.object.sha;
   const file=await gh(ROOT+'/contents/index.m3u?ref='+base,token);
@@ -99,9 +105,9 @@ async function reviewIssue(issue,token) {
   await labelIssue(issue.number,'do sprawdzenia',token);
   return {status:'needs-review'};
 }
-async function addApprovedChannel(issue,token,automatic=false) {
+async function addApprovedChannel(issue,token,automatic=false,sources=trustedSources) {
   let current=await gh(ROOT+'/issues/'+issue.number,token);
-  if(!approved(current,issue,automatic))return {status:'stale-approval'};
+  if(!approved(current,issue,automatic,sources))return {status:'stale-approval'};
   if(labelNames(current).includes('dodane')){
     await labelIssue(issue.number,'dodane',token);return {status:'added'};
   }
@@ -111,14 +117,14 @@ async function addApprovedChannel(issue,token,automatic=false) {
   for(let attempt=0;attempt<3;attempt++){
     const {base,playlist}=await currentPlaylist(token);
     const fresh=await gh(ROOT+'/issues/'+issue.number,token);
-    if(!approved(fresh,issue,automatic))return {status:'stale-approval'};
+    if(!approved(fresh,issue,automatic,sources))return {status:'stale-approval'};
     if(candidateIsDuplicate(playlist,c)){await closeDuplicate(issue.number,token);return {status:'duplicate-closed'};}
     const updated=addChannel(playlist,c);
     const commit=await gh(ROOT+'/git/commits/'+base,token);
     const tree=await gh(ROOT+'/git/trees',token,'POST',{base_tree:commit.tree.sha,tree:[{path:'index.m3u',mode:'100644',type:'blob',content:updated.playlist}]});
     const newCommit=await gh(ROOT+'/git/commits',token,'POST',{message:'Dodaj zatwierdzony kanał ze zgłoszenia #'+issue.number,tree:tree.sha,parents:[base]});
     current=await gh(ROOT+'/issues/'+issue.number,token);
-    if(!approved(current,issue,automatic))return {status:'stale-approval'};
+    if(!approved(current,issue,automatic,sources))return {status:'stale-approval'};
     try{await gh(ROOT+'/git/refs/heads/'+BASE,token,'PATCH',{sha:newCommit.sha,force:false});}
     catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e;}
     await labelIssue(issue.number,'dodane',token);
@@ -200,7 +206,8 @@ async function reviewBrokenReport(issue,sender,token){
   return {status:'retry-required'};
 }
 
-export default async function handler(req,res) {
+export function createHandler(sources=trustedSources){
+return async function handler(req,res) {
   if(req.method==='GET')return res.status(200).json({service:'pl-iptv-bot',configured:!!(process.env.GITHUB_APP_ID&&process.env.GITHUB_PRIVATE_KEY&&process.env.GITHUB_WEBHOOK_SECRET)});
   if(req.method!=='POST')return res.status(405).end();
   if(!process.env.GITHUB_APP_ID||!process.env.GITHUB_PRIVATE_KEY||!process.env.GITHUB_WEBHOOK_SECRET)return res.status(503).json({error:'Bot nie jest skonfigurowany.'});
@@ -217,8 +224,13 @@ export default async function handler(req,res) {
   if(approving&&(!isOwner(payload.sender)||payload.label?.name!==APPROVAL||!issue.title.startsWith('[Kanał]:')))return res.status(200).json({status:'ignored'});
   let t;try{t=await installationToken(payload);}catch(e){console.error('Błąd autoryzacji:',e.status??'local',e.stage??'');return res.status(502).json({status:'github-error'});}
   try{
-    const automatic=!approving&&issue.title.startsWith('[Kanał]:')&&isOwner(issue.user)&&isOwner(payload.sender);
-    const result=approving||automatic?await addApprovedChannel(issue,t,automatic):issue.title.startsWith('[Strumień]:')?await reviewBrokenReport(issue,payload.sender,t):await reviewIssue(issue,t);
+    let automatic=false;
+    const ownSubmission=!approving&&issue.title.startsWith('[Kanał]:')&&payload.sender?.type==='User'&&!!reporterId(issue)&&reporterId(issue)===payload.sender.id;
+    if(ownSubmission){
+      if(isOwner(issue.user)&&isOwner(payload.sender))automatic='owner';
+      else if(isTrustedSubmission(parseIssue(issue),sources))automatic='trusted';
+    }
+    const result=approving||automatic?await addApprovedChannel(issue,t,automatic,sources):issue.title.startsWith('[Strumień]:')?await reviewBrokenReport(issue,payload.sender,t):await reviewIssue(issue,t);
     return res.status(200).json(result);
   }catch(e){
     if(e.status){console.error('Błąd obsługi zgłoszenia:',e.status,e.stage??'');return res.status(502).json({status:'github-error'});}
@@ -227,3 +239,6 @@ export default async function handler(req,res) {
     return res.status(200).json({status:'invalid-proposal',komunikat:'Zgłoszenie wymaga sprawdzenia.'});
   }
 }
+
+}
+export default createHandler();

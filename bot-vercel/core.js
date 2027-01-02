@@ -94,3 +94,24 @@ export function removeChannel(playlist,query) {
   const next=lines.slice();next.splice(i,end-i+1);
   return {playlist:next.join(newline),id,name,stream};
 }
+
+
+// Community submissions may automatically publish only pre-approved source
+// origins and path scopes, not arbitrary domains/redirect destinations.
+export function isTrustedSubmission(candidate,sources) {
+  if(!candidate||!Array.isArray(sources?.streams)||!Array.isArray(sources?.logo_origins))return false;
+  try {
+    const stream=new URL(url(candidate.stream,true));
+    const path=stream.pathname;
+    if(/%(?:2f|5c|2e)/i.test(path))return false;
+    const valid=sources.streams.some(rule=>{
+      if(typeof rule?.origin!=='string'||typeof rule?.path_prefix!=='string')return false;
+      if(!/^\/(?:[A-Za-z0-9._~@-]+\/)*$/.test(rule.path_prefix)||rule.path_prefix.split('/').includes('..'))return false;
+      return rule.origin===stream.origin&&path.startsWith(rule.path_prefix);
+    });
+    if(!valid)return false;
+    if(!candidate.logo)return true;
+    const logo=new URL(url(candidate.logo));
+    return sources.logo_origins.includes(logo.origin);
+  }catch{return false;}
+}

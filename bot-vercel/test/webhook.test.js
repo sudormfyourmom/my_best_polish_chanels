@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,createHmac} from 'node:crypto';
 import {Readable} from 'node:stream';
-import handler from '../api/webhook.js';
+import handler,{createHandler} from '../api/webhook.js';
 
 const validBody='### Nazwa kanału\n\nExample TV\n\n### Identyfikator TVG\n\nExample.pl@SD\n\n### Grupa\n\nPubliczne\n\n### Legalny adres strumienia\n\nhttps://example.com/live.m3u8\n\n### Adres logo\n\n_No response_\n\n### Uprawnienia\n\n- [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.';
 const owner={id:281262350,login:'sudormfyourmom',type:'User'}, stranger={id:11,login:'other',type:'User'};
@@ -10,11 +10,11 @@ const event={action:'opened',repository:{id:1510510625,full_name:'sudormfyourmom
 process.env.GITHUB_APP_ID='123';
 process.env.GITHUB_WEBHOOK_SECRET='test-secret';
 process.env.GITHUB_PRIVATE_KEY=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'});
-async function run(p,{signed=true,eventName='issues'}={}) {
+async function run(p,{signed=true,eventName='issues',customHandler=handler}={}) {
   const raw=Buffer.from(JSON.stringify(p)),req=Readable.from([raw]);
   req.method='POST';req.headers={'x-github-event':eventName,'x-hub-signature-256':signed?'sha256='+createHmac('sha256','test-secret').update(raw).digest('hex'):'bad'};
   const res={status(n){this.code=n;return this;},json(x){this.data=x;},end(){}};
-  await handler(req,res);return res;
+  await customHandler(req,res);return res;
 }
 function mock({labels=['do sprawdzenia','manual'],playlist='#EXTM3U\n',body=validBody,earlier=[],conflict=false,author=stranger}={}) {
   let current={...event.issue,body,user:author,labels:labels.map(name=>({name}))}, head='a'.repeat(40),nextPlaylist=playlist;
@@ -135,4 +135,23 @@ test('owner auto submission still requires legal authorization checkbox',async()
   const p={...event,issue:{...event.issue,user:owner,body:bad},sender:owner};
   assert.equal((await run(p)).data.status,'invalid-proposal');
   assert.equal(m.playlist(),'#EXTM3U\n');
+});
+
+
+test('community user with an approved origin and path scope is added without owner label',async()=>{
+  const m=mock({author:stranger});
+  const p={...event,issue:{...event.issue,user:stranger},sender:stranger};
+  const customHandler=createHandler({streams:[{origin:'https://example.com',path_prefix:'/'}],logo_origins:[]});
+  assert.equal((await run(p,{customHandler})).data.status,'added');
+  assert.match(m.playlist(),/Example\.pl@SD/);
+});
+test('new or deceptive community domain remains for review',async()=>{
+  const config={streams:[{origin:'https://example.com',path_prefix:'/public/'}],logo_origins:[]};
+  const customHandler=createHandler(config);
+  for(const body of [validBody,validBody.replace('https://example.com/live.m3u8','https://example.com.attacker.com/public/live.m3u8')]){
+    const m=mock({author:stranger,body});
+    const p={...event,issue:{...event.issue,user:stranger,body},sender:stranger};
+    assert.equal((await run(p,{customHandler})).data.status,'needs-review');
+    assert.equal(m.playlist(),'#EXTM3U\n');
+  }
 });

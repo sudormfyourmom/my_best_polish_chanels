@@ -40,3 +40,16 @@ test('logo can be omitted',()=>{
  const c=parseIssue({...issue,body});assert.equal(c.logo,null);
  const a=addChannel('#EXTM3U\n',c);assert.match(a.playlist,/tvg-logo=""/);assert.deepEqual(Object.keys(a),['playlist']);
 });
+
+
+test('community trust requires exact HTTPS origin, prefix and optional trusted logo',async()=>{
+  const {isTrustedSubmission}=await import('../core.js');
+  const config={streams:[{origin:'https://example.com',path_prefix:'/public/'}],logo_origins:['https://images.example.com']};
+  const base={stream:'https://example.com/public/channel.m3u8',logo:null};
+  assert.equal(isTrustedSubmission(base,config),true);
+  assert.equal(isTrustedSubmission({...base,stream:'https://example.com/publicity/channel.m3u8'},config),false);
+  assert.equal(isTrustedSubmission({...base,stream:'https://elsewhere.com/public/channel.m3u8'},config),false);
+  assert.equal(isTrustedSubmission({...base,stream:'https://example.com/public/%2e%2e%2fother/channel.m3u8'},config),false);
+  assert.equal(isTrustedSubmission({...base,logo:'https://untrusted.example.net/logo.png'},config),false);
+  assert.equal(isTrustedSubmission({...base,logo:'https://images.example.com/logo.png'},config),true);
+});

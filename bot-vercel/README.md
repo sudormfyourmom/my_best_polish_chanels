@@ -1,18 +1,28 @@
 # Bot kanałów PL-IPTV
 
-Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` po automatycznej walidacji zgłoszenia właściciela lub jego zatwierdzeniu propozycji innej osoby. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia oznacza i zamyka, zachowując historię. Niedziałające kanały może usuwać na podstawie reguły poniżej.
+Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pliku `index.m3u` po automatycznej walidacji zgłoszenia właściciela, poprawnej propozycji z zaufanego źródła albo jednorazowym zatwierdzeniu innego źródła. Nie tworzy Pull Requestów. Zduplikowane zgłoszenia oznacza i zamyka, zachowując historię. Niedziałające kanały może usuwać na podstawie reguły poniżej.
 
 ## Zatwierdzanie kanału
 
 1. Właściciel może dodać kanał przez wypełnienie formularza i potwierdzenie praw do transmisji. Bot sprawdza pola, duplikaty i sam zapisuje poprawne zgłoszenie bez dodatkowej etykiety.
 
-Dla zgłoszeń innych osób:
+Dla zgłoszeń innych osób z nieznanych źródeł:
 
 1. Otwórz zgłoszenie w Issues.
 2. Sprawdź poprawność adresu, prawa do publicznego użycia oraz opcjonalne logo.
 3. Na koncie właściciela `sudormfyourmom` dodaj etykietę `zatwierdzone`.
 4. Bot ponownie sprawdzi treść, duplikaty oraz stan zatwierdzenia i zapisze wyłącznie playlistę na gałęzi main. Po zapisie etykieta zmieni się na `dodane`.
 5. Po zmianie zgłoszenia należy zatwierdzić jego aktualną wersję.
+
+## Zaufane źródła społeczności
+
+Plik `trusted_sources.json` zawiera zatwierdzone przez właściciela źródła transmisji, do których projekt ma prawa, oraz dozwolone źródła logo. Każde źródło ma dokładny origin HTTPS i zakres ścieżek (`path_prefix`, kończący się ukośnikiem). Lista początkowo jest pusta, dopóki właściciel nie potwierdzi źródeł. Przykład struktury (adres fikcyjny, nie dodawać jako prawdziwego źródła):
+
+```json
+{"streams":[{"origin":"https://example.com","path_prefix":"/public/"}],"logo_origins":["https://example.com"]}
+```
+
+Po zatwierdzeniu źródła wszystkie poprawne zgłoszenia członków społeczności z tego zakresu mogą być dodane automatycznie, bez etykiety. Nieznane domeny i logo spoza zatwierdzonej listy trafiają do ręcznej weryfikacji. Bot nie pobiera zgłoszonych strumieni ani nie może sam potwierdzić licencji lub zawartości serwera.
 
 ## Zgłoszenie niedziałającego kanału
 
