@@ -22,5 +22,9 @@
   "Polsat.News.pl": {
     "tvg_id": "PolsatNews.pl@SD",
     "teleman": "Polsat-News"
+  },
+  "Test.Techniczny.pl": {
+    "tvg_id": "TestTechniczny.pl@SD",
+    "teleman": null
   }
 }
