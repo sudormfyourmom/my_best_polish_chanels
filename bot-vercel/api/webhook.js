@@ -13,7 +13,7 @@ function appJwt() {
 }
 async function gh(path,token,method='GET',body) {
   const r=await fetch('https://api.github.com'+path,{method,headers:{Uprawnienia:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'pl-iptv-bot','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
-  if(!r.ok) {const err=new Error('GitHub API '+r.status);err.status=r.status;throw err;}
+  if(!r.ok) {const err=new Error('GitHub API '+r.status);err.status=r.status;err.stage=path.includes('/access_tokens')?'installation-token':path.split('?')[0];throw err;}
   return r.json();
 }
 export async function makePr(p,c) {
@@ -63,5 +63,5 @@ export default async function handler(req,res) {
   let c;try{c=parseIssue(payload.issue);}catch{return res.status(200).json({status:'invalid-proposal',komunikat:'Nieprawidłowe zgłoszenie.'});}
   if(!c)return res.status(200).json({status:'ignored'});
   try{return res.status(200).json(await makePr(payload,c));}
-  catch(e){console.error('PR creation failed:',e.status??'validation');return res.status(e.status?502:200).json({status:e.status?'github-error':'invalid-or-duplicate',komunikat:e.status?'Błąd połączenia z GitHubem.':'Nieprawidłowy lub zduplikowany kanał.'});}
+  catch(e){console.error('PR creation failed:',e.status??'validation',e.stage??'local-validation');return res.status(e.status?502:200).json({status:e.status?'github-error':'invalid-or-duplicate',komunikat:e.status?'Błąd połączenia z GitHubem.':'Nieprawidłowy lub zduplikowany kanał.'});}
 }
