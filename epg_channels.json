@@ -1,12 +1,4 @@
 {
-  "TVP.1.pl": {
-    "tvg_id": "TVP1.pl@SD",
-    "teleman": "TVP-1"
-  },
-  "TVP.2.pl": {
-    "tvg_id": "TVP2.pl@SD",
-    "teleman": "TVP-2"
-  },
   "TVN.pl": {
     "tvg_id": "TVN.pl@SD",
     "teleman": "TVN"

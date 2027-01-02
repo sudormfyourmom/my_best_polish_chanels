@@ -6,7 +6,7 @@
       "maxDuration": 45
     },
     "api/live.py": {
-      "includeFiles": "{tvp.py,index.m3u}",
+      "includeFiles": "index.m3u",
       "maxDuration": 20
     }
   },
@@ -24,12 +24,8 @@
       "destination": "/api/live?channel=playlist"
     },
     {
-      "source": "/tvp1",
-      "destination": "/api/live?channel=tvp1"
-    },
-    {
-      "source": "/tvp2",
-      "destination": "/api/live?channel=tvp2"
+      "source": "/index.m3u",
+      "destination": "/api/live?channel=playlist"
     }
   ]
 }

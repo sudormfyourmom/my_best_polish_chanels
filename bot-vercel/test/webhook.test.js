@@ -7,38 +7,38 @@ test('webhook rejects unsigned, ignores other repository, creates only proposed 
   process.env.GITHUB_APP_ID='123';
   process.env.GITHUB_WEBHOOK_SECRET='test-secret';
   process.env.GITHUB_PRIVATE_KEY=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'});
-  const body=`### Channel name
+  const body=`### Nazwa kanału
 
 Example TV
 
-### Playlist TVG ID
+### Identyfikator TVG
 
 Example.pl@SD
 
-### Group
+### Grupa
 
 Public
 
-### Authorized stream URL
+### Legalny adres strumienia
 
 https://example.com/live.m3u8
 
-### Logo URL
+### Adres logo
 
 https://example.com/logo.png
 
-### EPG source ID
+### Identyfikator EPG
 
 Example.TV.pl
 
-### Teleman station
+### Stacja Teleman
 
 _No response_
 
-### Authorization
+### Uprawnienia
 
-- [x] I confirm the proposed URLs are authorized for public use and contain no secrets.`;
-  const event={action:'opened',repository:{id:1510510625,full_name:'sudormfyourmom/pl-iptv'},issue:{number:88,title:'[Channel]: Example',body},installation:{id:111},sender:{type:'User'}};
+- [x] Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.`;
+  const event={action:'opened',repository:{id:1510510625,full_name:'sudormfyourmom/pl-iptv'},issue:{number:88,title:'[Kanał]: Example',body},installation:{id:111},sender:{type:'User'}};
   const calls=[];
   global.fetch=async (url,options)=>{
     calls.push({url,method:options.method,body:options.body&&JSON.parse(options.body)});

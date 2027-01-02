@@ -1,11 +1,11 @@
-name: Report an EPG or artwork problem
-description: Report an incorrect guide, channel logo or programme thumbnail.
+name: Zgłoś problem z EPG lub miniaturą
+description: Nieprawidłowy przewodnik TV, logo kanału lub miniatura programu.
 title: "[EPG]: "
 body:
   - type: input
     id: channel
     attributes:
-      label: Channel name or TVG ID
+      label: Nazwa kanału lub identyfikator TVG
     validations:
       required: true
   - type: dropdown
@@ -13,16 +13,16 @@ body:
     attributes:
       label: Problem
       options:
-        - Missing programmes
-        - Incorrect programmes or times
-        - Wrong logo or thumbnail
-        - Other
+        - Brak programów
+        - Błędne programy lub godziny
+        - Nieprawidłowe logo lub miniatura
+        - Inny
     validations:
       required: true
   - type: textarea
     id: detail
     attributes:
-      label: Details
-      description: Include the programme, date, and expected result.
+      label: Szczegóły
+      description: Podaj program, datę i oczekiwany wynik.
     validations:
       required: true

@@ -1,59 +1,58 @@
-name: Add a channel
-description: Suggest a legally available Polish TV channel and matching EPG.
-title: "[Channel]: "
+name: Dodaj kanał
+description: Zaproponuj legalnie dostępny kanał i pasujące EPG.
+title: "[Kanał]: "
 body:
   - type: input
     id: channel_name
     attributes:
-      label: Channel name
-      placeholder: Example TV
+      label: Nazwa kanału
+      placeholder: Przykładowy kanał
     validations:
       required: true
   - type: input
     id: tvg_id
     attributes:
-      label: Playlist TVG ID
+      label: Identyfikator TVG
       placeholder: ExampleTV.pl@SD
     validations:
       required: true
   - type: input
     id: group
     attributes:
-      label: Group
-      placeholder: Public
+      label: Grupa
+      placeholder: Publiczne
     validations:
       required: true
   - type: input
     id: stream
     attributes:
-      label: Authorized stream URL
-      description: Public HTTPS M3U8 URL, no credentials or private stream tokens.
+      label: Legalny adres strumienia
+      description: Publiczny HTTPS M3U8, bez haseł, tokenów i prywatnych danych.
     validations:
       required: true
   - type: input
     id: logo
     attributes:
-      label: Logo URL
-      description: Public HTTPS image URL that may be used for this channel.
+      label: Adres logo
+      description: Publiczny adres HTTPS do obrazu, którego można używać.
     validations:
       required: true
   - type: input
     id: epg_id
     attributes:
-      label: EPG source ID
-      description: Exact channel ID in the existing EPGShare PL1 XMLTV feed.
-      placeholder: Example.TV.pl
+      label: Identyfikator EPG
+      description: Dokładny identyfikator kanału w źródle EPGShare PL1 XMLTV.
     validations:
       required: true
   - type: input
     id: teleman
     attributes:
-      label: Teleman station
-      description: Optional station slug for programme artwork.
+      label: Stacja Teleman
+      description: Opcjonalny identyfikator stacji dla miniatur programów.
   - type: checkboxes
     id: authorization
     attributes:
-      label: Authorization
+      label: Uprawnienia
       options:
-        - label: I confirm the proposed URLs are authorized for public use and contain no secrets.
+        - label: Potwierdzam, że podane adresy są legalnie dostępne do publicznego użycia i nie zawierają sekretów.
           required: true

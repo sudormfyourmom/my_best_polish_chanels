@@ -1,35 +1,22 @@
-"""Vercel entry point for the playlist and live TVP redirects."""
-import re
-from urllib.parse import parse_qs, urlsplit
+"""Udostępnia statyczną playlistę bez pobierania strumieni."""
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 
-from tvp import Handler, entries
+PLAYLIST = Path(__file__).resolve().parents[1] / "index.m3u"
 
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        try:
+            body = PLAYLIST.read_bytes()
+        except OSError:
+            self.send_error(503, "Playlista chwilowo niedostepna")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
+        self.send_header("Cache-Control", "public, s-maxage=300")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
-class handler(Handler):
-    def route(self):
-        request = urlsplit(self.path)
-        if request.path in ("/api/live", "/api/live.py", "/api"):
-            name = parse_qs(request.query).get("channel", ["playlist"])[0]
-            return "/index.m3u" if name == "playlist" else "/" + name
-        return request.path
-
-    def origin(self):
-        host = self.headers.get("Host", "")
-        if not re.fullmatch(r"[a-zA-Z0-9.-]+(:[0-9]{1,5})?", host):
-            raise ValueError("Invalid host")
-        return "https://" + host
-
-    def unavailable(self, path, reason):
-        # Only use the existing source for this channel in the bundled list.
-        lines = entries()
-        for meta, url in zip(lines, lines[1:]):
-            if meta.startswith("#EXTINF:") and meta.endswith("," + path[1:].upper()):
-                if urlsplit(url).scheme in ("http", "https"):
-                    self.log_message("Using playlist fallback for %s (%s)", path, reason)
-                    self.send_response(302)
-                    self.send_header("Location", url)
-                    self.send_header("Cache-Control", "no-store")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
-        return super().unavailable(path, reason)
+    do_HEAD = do_GET

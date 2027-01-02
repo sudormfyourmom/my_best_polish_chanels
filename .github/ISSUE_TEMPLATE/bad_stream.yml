@@ -1,11 +1,11 @@
-name: Report a broken stream
-description: Report a problem with an existing channel.
-title: "[Stream]: "
+name: Zgłoś niedziałający strumień
+description: Zgłoś problem z istniejącym kanałem.
+title: "[Strumień]: "
 body:
   - type: input
     id: channel
     attributes:
-      label: Channel name or TVG ID
+      label: Nazwa kanału lub identyfikator TVG
     validations:
       required: true
   - type: dropdown
@@ -13,21 +13,21 @@ body:
     attributes:
       label: Problem
       options:
-        - Stream does not start
-        - Buffering or poor quality
-        - Wrong channel
-        - Other
+        - Strumień nie uruchamia się
+        - Buforowanie lub niska jakość
+        - Nieprawidłowy kanał
+        - Inny
     validations:
       required: true
   - type: textarea
     id: detail
     attributes:
-      label: Details
-      description: Include the player, timestamp and error; never paste credentials.
+      label: Szczegóły
+      description: Podaj odtwarzacz, godzinę i błąd. Nie podawaj danych logowania.
     validations:
       required: true
   - type: input
     id: alternative
     attributes:
-      label: Authorized replacement URL (optional)
-      description: Public stable HTTPS URL only; this report is reviewed manually.
+      label: Legalny adres zastępczy (opcjonalnie)
+      description: Publiczny stały adres HTTPS. Zgłoszenie jest sprawdzane ręcznie.

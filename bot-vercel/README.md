@@ -1,16 +1,16 @@
-# PL IPTV Channel Bot
+# Bot kanałów PL-IPTV
 
-A GitHub App webhook that creates a data-only pull request for a channel suggested through the **Add a channel** issue form. No automatic merging, deletion, or issue closure. Broken-stream and EPG reports have separate forms for manual review.
+Aplikacja GitHub automatycznie przygotowuje Pull Request z nowym kanałem i przypisaniem EPG. Nie scala zmian, nie zamyka zgłoszeń ani nie usuwa kanałów. Oddzielne formularze błędów strumienia i EPG trafiają do ręcznej weryfikacji.
 
-## Setup
+## Konfiguracja
 
-1. Deploy this directory as its own Vercel project (root directory: `bot-vercel`). The webhook is `/api/webhook`.
-2. Create a GitHub App with a webhook URL for that deployment, enable Issues events, and give it **Contents: read/write**, **Pull requests: read/write** and **Issues: read-only**. Install it only on `sudormfyourmom/pl-iptv`.
-3. Configure the following Production environment variables directly in Vercel: `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` (PEM), `GITHUB_WEBHOOK_SECRET`. Never commit credentials. Redeploy.
-4. GET `/api/webhook` should return `configured: true`. Test with a valid authorized channel issue; the bot opens a pull request, not a merge.
+1. Projekt Vercel: `pl-iptv-bot`, katalog główny `bot-vercel`. Webhook: `https://pl-iptv-bot.vercel.app/api/webhook`.
+2. Utwórz GitHub App. Ustaw webhook i uprawnienia repozytorium: **Contents: Read and write**, **Pull requests: Read and write**, **Issues: Read-only**. Włącz zdarzenie **Issues**. Zainstaluj aplikację wyłącznie w repozytorium `sudormfyourmom/pl-iptv`.
+3. W Vercel dodaj zmienne środowiskowe Production: `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` (PEM), `GITHUB_WEBHOOK_SECRET`. Nie udostępniaj ich i nie zapisuj w repozytorium. Wdróż ponownie.
+4. Adres webhooka powinien zwrócić `configured: true`. Testuj za pomocą legalnego zgłoszenia kanału. Bot otwiera PR, a właściciel zatwierdza zmiany.
 
-The bot validates issue fields, rejects missing authorization, credential-like URL parameters, malformed fields, duplicate playlist ID, name, stream URL, or EPG ID. The submitted URL is treated as untrusted data and never fetched. Each EPG source ID has a deterministic proposal branch; existing open proposals are checked for duplicates too. Simultaneous submissions with different EPG IDs still require maintainer review before merge. The maintainer must manually verify playback rights, source trust, logo and EPG availability before merging.
+Bot sprawdza poprawność pól oraz duplikaty nazwy, identyfikatorów TVG i EPG oraz adresu strumienia. Odrzuca nieprawidłowe URL, adresy z parametrami i kanały TVP. Sprawdza również otwarte propozycje. Zgłoszone adresy są traktowane jako dane i nie są pobierane przez bota. Opiekun ręcznie sprawdza uprawnienia, działanie źródła, logo i przewodnik przed scaleniem.
 
-The playlist receives the channel name, ID, logo and group. The EPG mapping receives the exact source XMLTV channel ID and optional Teleman slug for artwork. A channel missing from the source guide still appears in the XMLTV channel list, but has no programme data until its source becomes available. Programme artwork falls back to the channel logo.
+Do playlisty trafia nazwa, ID, logo i grupa. Do mapowania EPG trafia dokładny identyfikator źródłowy XMLTV i opcjonalny identyfikator Teleman, dzięki któremu można uzupełnić miniatury programów. Gdy nie ma miniatury, przewodnik używa logo kanału.
 
-Run `npm test` locally for validation and mock webhook end-to-end tests, without a network or secrets.
+Lokalne testy: `npm test`. Testy korzystają z atrap usług, bez sekretów i bez pobierania strumieni.

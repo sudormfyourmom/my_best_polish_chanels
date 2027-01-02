@@ -1,8 +1,4 @@
 #EXTM3U
-#EXTINF:-1 tvg-id="TVP1.pl@SD" tvg-name="TVP1" tvg-logo="https://i.imgur.com/ewpSjBs.png" group-title="TVP",TVP1
-http://91.226.96.110:5555/tvp1/index.m3u8
-#EXTINF:-1 tvg-id="TVP2.pl@SD" tvg-name="TVP2" tvg-logo="https://i.imgur.com/XxCc32B.png" group-title="TVP",TVP2
-https://tvpi.bartek.lol/tvp2.m3u8
 #EXTINF:-1 tvg-id="TVN.pl@SD" tvg-name="TVN" tvg-logo="https://tvlogo.org/poland/tvn-pl.png" group-title="TVN",TVN
 http://91.226.96.110:5555/tvn/index.m3u8
 #EXTINF:-1 tvg-id="TVN7.pl@SD" tvg-name="TVN 7" tvg-logo="https://tvlogo.org/poland/tvn7-pl.png" group-title="TVN",TVN 7

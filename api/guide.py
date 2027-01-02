@@ -88,7 +88,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             body = build()
         except (OSError, EOFError, ValueError, ET.ParseError):
-            self.send_error(503, "Guide temporarily unavailable")
+            self.send_error(503, "Przewodnik chwilowo niedostepny")
             return
         self.send_response(200)
         self.send_header("Content-Type", "application/xml; charset=utf-8")
