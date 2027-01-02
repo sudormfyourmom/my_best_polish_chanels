@@ -1,4 +1,4 @@
-import { createHmac, createHash, timingSafeEqual, sign } from 'node:crypto';
+import { createHmac, createHash, createPublicKey, timingSafeEqual, sign } from 'node:crypto';
 import { parseIssue, addChannel } from '../core.js';
 const REPO='sudormfyourmom/pl-iptv', REPO_ID=1510510625, BASE='main';
 export const config={api:{bodyParser:false}};
@@ -13,7 +13,7 @@ function appJwt() {
 }
 async function gh(path,token,method='GET',body) {
   const r=await fetch('https://api.github.com'+path,{method,headers:{Uprawnienia:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'pl-iptv-bot','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
-  if(!r.ok) {const err=new Error('GitHub API '+r.status);err.status=r.status;err.stage=path.includes('/access_tokens')?'installation-token':path.split('?')[0];throw err;}
+  if(!r.ok) {const err=new Error('GitHub API '+r.status);err.status=r.status;err.stage=path.includes('/access_tokens')?'installation-token':path.split('?')[0];const msg=await r.json().catch(()=>({}));if(err.stage==='installation-token'){const fp=createHash('sha256').update(createPublicKey(process.env.GITHUB_PRIVATE_KEY.replace(/\\n/g,'\n')).export({type:'spki',format:'der'})).digest('hex').slice(0,16);console.error('Auth diagnostic:',String(msg.message??'').slice(0,180),'app',process.env.GITHUB_APP_ID,'key fingerprint',fp,'installation',path.split('/')[3],'time',new Date().toISOString());}throw err;}
   return r.json();
 }
 export async function makePr(p,c) {
