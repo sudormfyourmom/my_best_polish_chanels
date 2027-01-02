@@ -45,6 +45,8 @@ _No response_
     const path=new URL(url).pathname;
     let data;
     if(path.endsWith('/access_tokens'))data={token:'mock'};
+    else if(path.endsWith('/issues/88/labels'))data=[{name:'oczekuje na PR'}];
+    else if(path.endsWith('/issues/88'))data={title:'[Kanał]: Example',labels:[]};
     else if(path.endsWith('/pulls'))data=options.method==='GET'?[]:{number:99};
     else if(path.includes('/git/ref/heads/'))data={object:{sha:'a'.repeat(40)}};
     else if(path.endsWith('/contents/index.m3u'))data={content:Buffer.from('#EXTM3U\n').toString('base64')};
@@ -69,5 +71,26 @@ _No response_
   assert.deepEqual(calls.find(x=>x.url.endsWith('/git/trees')).body.tree.map(x=>x.path),['index.m3u','epg_channels.json']);
   assert.match(calls.find(x=>x.url.endsWith('/git/refs')).body.ref,/^refs\/heads\/bot\/channel-[a-f0-9]{20}$/);
   assert.equal(calls.find(x=>x.url.endsWith('/pulls')&&x.method==='POST').body.base,'main');
+  assert.deepEqual(calls.find(x=>x.url.endsWith('/issues/88/labels')).body.labels,['oczekuje na PR']);
   assert.ok(calls.every(x=>x.url.startsWith('https://api.github.com/')));
+});
+test('link only genuine bot PR to issue',async()=>{
+  const {linkedIssue}=await import('../api/webhook.js');
+  const pr={user:{login:'pl-iptv-channel-bot[bot]'},base:{ref:'main',repo:{id:1510510625}},head:{ref:'bot/channel-'+'a'.repeat(20),repo:{id:1510510625}},title:'Propozycja kanału ze zgłoszenia #88'};
+  assert.equal(linkedIssue(pr),88);
+  assert.equal(linkedIssue({...pr,user:{login:'other'}}),null);
+  assert.equal(linkedIssue({...pr,head:{...pr.head,repo:{id:1}}}),null);
+});
+test('replace bot status label without changing unrelated labels',async()=>{
+  const {labelIssue}=await import('../api/webhook.js');const calls=[];
+  global.fetch=async (url,options)=>{
+    calls.push({url,method:options.method,body:options.body&&JSON.parse(options.body)});
+    if(options.method==='GET')return new Response(JSON.stringify({labels:[{name:'oczekuje na PR'},{name:'manual'}]}));
+    if(options.method==='POST')return new Response('[]');
+    return new Response(null,{status:204});
+  };
+  await labelIssue(88,'dodane','mock');
+  assert.deepEqual(calls[1].body,{labels:['dodane']});
+  assert.equal(decodeURIComponent(calls[2].url.split('/').pop()),'oczekuje na PR');
+  assert.equal(calls.length,3);
 });

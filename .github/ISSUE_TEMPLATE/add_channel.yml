@@ -1,6 +1,7 @@
 name: Dodaj kanał
 description: Zaproponuj legalnie dostępny kanał i pasujące EPG.
 title: "[Kanał]: "
+labels: ["do sprawdzenia"]
 body:
   - type: input
     id: channel_name

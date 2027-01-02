@@ -1,6 +1,7 @@
 name: Zgłoś niedziałający strumień
 description: Zgłoś problem z istniejącym kanałem.
 title: "[Strumień]: "
+labels: ["do sprawdzenia"]
 body:
   - type: input
     id: channel

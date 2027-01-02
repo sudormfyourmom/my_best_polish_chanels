@@ -1,6 +1,7 @@
 name: Zgłoś problem z EPG lub miniaturą
 description: Nieprawidłowy przewodnik TV, logo kanału lub miniatura programu.
 title: "[EPG]: "
+labels: ["do sprawdzenia"]
 body:
   - type: input
     id: channel
