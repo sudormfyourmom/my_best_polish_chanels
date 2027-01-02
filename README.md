@@ -1,9 +1,9 @@
 # Polish TV playlist
 
-[Open the hosted M3U playlist](https://mybestpolishchanels.vercel.app/playlist.m3u) or copy its URL into Jellyfin or VLC.
+[Open the hosted M3U playlist](https://polska-iptv.vercel.app/playlist.m3u) or copy its URL into Jellyfin or VLC.
 
 ```text
-https://mybestpolishchanels.vercel.app/playlist.m3u
+https://polska-iptv.vercel.app/playlist.m3u
 ```
 
 **TVP2 availability** — During the latest check, the hosted playlist listed all eight channels. TVP1 returned an HLS playlist, but the TVP2 relay was unavailable. Try [TVP2 on TVP VOD](https://vod.tvp.pl/live,1/tvp-2,399698) or [run the local helper](#use-tvp-vod-locally). A successful playlist request alone does not confirm video playback.
@@ -20,10 +20,10 @@ Jellyfin fetches the playlist from the server. Make sure the server can reach bo
 ### Programme guide and thumbnails
 
 ```text
-https://mybestpolishchanels.vercel.app/epg.xml
+https://polska-iptv.vercel.app/epg.xml
 ```
 
-Under **Live TV → TV Guide Data Providers**, edit the existing XMLTV provider for this playlist or add an XMLTV provider. Paste the guide URL, save and select **Refresh Guide Data**. Check channel mappings if listings are missing. Keep the M3U tuner URL unchanged.
+Under **Live TV → TV Guide Data Providers**, edit the existing XMLTV provider for this playlist or add an XMLTV provider. Paste the guide URL, save and select **Refresh Guide Data**. Check channel mappings if listings are missing. If you used the previous domain, update the existing M3U tuner URL to the new hosted URL at the top of this README.
 
 The guide uses [EPGShare PL1](https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz) schedules for the eight channels below. It preserves existing programme images, looks up missing artwork by station and title in [Teleman](https://www.teleman.pl/) daily listings and falls back to the channel logo. Artwork availability varies, especially for future dates. Jellyfin needs access to the image hosts. Vercel caches the generated guide for one hour and can serve an older copy during refresh.
 
@@ -50,12 +50,12 @@ The TVP API returned HTTP 403 to Vercel during testing. TVP may also reject a te
 To use the original links directly, open the raw GitHub playlist in the same player. This version skips Vercel and uses static TVP links from [IPTV-org](https://github.com/iptv-org/iptv/blob/master/streams/pl.m3u). Some third-party streams use unencrypted HTTP.
 
 ```text
-https://raw.githubusercontent.com/sudormfyourmom/my_best_polish_chanels/main/index.m3u
+https://raw.githubusercontent.com/sudormfyourmom/pl-iptv/main/index.m3u
 ```
 
 ## Deploy to Vercel
 
-[Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fmy_best_polish_chanels). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
+[Import this repository into Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fsudormfyourmom%2Fpl-iptv). Select the repository root, use the Other preset and leave the build command unset. No API key is required.
 
 After deployment, append `/playlist.m3u` to your production URL. Verify that your player can open it without signing in to Vercel.
 
