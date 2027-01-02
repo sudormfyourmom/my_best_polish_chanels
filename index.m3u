@@ -11,3 +11,5 @@ http://91.226.96.110:5555/tvnturbo/index.m3u8
 https://srv7.flussonic111.com/PL_POLSAT_HD/index.m3u8
 #EXTINF:-1 tvg-id="PolsatNews.pl@SD" tvg-name="Polsat News" tvg-logo="https://tvlogo.org/poland/polsat-news-pl.png" group-title="Polsat",Polsat News
 https://cdn-s-lb2.pluscdn.pl/lv/1517830/349/hls/f03a76f3/masterlist.m3u8
+#EXTINF:-1 tvg-id="Plus2@HD" tvg-name="Plus2" tvg-logo="" group-title="Publiczne",Plus2
+https://edge01.cdn.emitel.pl/bpk-tv/Puls2_HD/hbbtv-hls/index.m3u8
