@@ -12,7 +12,7 @@ Aplikacja GitHub sprawdza zgłoszenia i zapisuje nowy kanał bezpośrednio w pli
 
 ## Zgłoszenie niedziałającego kanału
 
-W formularzu „Zgłoś niedziałający strumień” wpisz dokładną nazwę lub TVG i wybierz „Strumień nie uruchamia się”. Zgłoszenie właściciela usuwa kanał natychmiast. Zgłoszenia pozostałych osób są zliczane według różnych kont GitHub: trzecie otwarte zgłoszenie usuwa wyłącznie pasujący kanał. Powtórne zgłoszenie z tego samego konta nie zwiększa wyniku. Błędy z logo, jakością i innymi problemami są sprawdzane ręcznie. Bot nie pobiera strumieni; opiera się na zgłoszeniach. Zmiana jest odwracalna przez historię Git.
+W formularzu „Zgłoś niedziałający strumień” wpisz dokładną nazwę, TVG lub pełny adres strumienia i wybierz „Strumień nie uruchamia się”. Zgłoszenie właściciela usuwa kanał natychmiast. Zgłoszenia pozostałych osób są zliczane według różnych kont GitHub: trzecie otwarte zgłoszenie usuwa wyłącznie pasujący kanał. Powtórne zgłoszenie z tego samego konta nie zwiększa wyniku. Błędy z logo, jakością i innymi problemami są sprawdzane ręcznie. Bot nie pobiera strumieni; opiera się na zgłoszeniach. Zmiana jest odwracalna przez historię Git.
 
 ## Konfiguracja
 

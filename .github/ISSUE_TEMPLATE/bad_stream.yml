@@ -6,8 +6,8 @@ body:
   - type: input
     id: channel
     attributes:
-      label: Nazwa kanału lub identyfikator TVG
-      description: Wpisz dokładną nazwę lub TVG z playlisty.
+      label: Nazwa kanału, identyfikator TVG lub adres strumienia
+      description: Wpisz dokładną nazwę, TVG lub pełny adres strumienia z playlisty.
     validations:
       required: true
   - type: dropdown

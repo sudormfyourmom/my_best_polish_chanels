@@ -50,7 +50,7 @@ export function addChannel(playlist,c) {
 // Reports never fetch the submitted stream. Match one exact playlist entry.
 export function parseBrokenReport(issue) {
   if(!issue?.title?.startsWith('[Strumień]:')||typeof issue.body!=='string'||issue.body.length>12000)return null;
-  const fields={},allowed=['Nazwa kanału lub identyfikator TVG','Problem','Szczegóły','Legalny adres zastępczy (opcjonalnie)'];
+  const fields={},allowed=['Nazwa kanału lub identyfikator TVG','Nazwa kanału, identyfikator TVG lub adres strumienia','Problem','Szczegóły','Legalny adres zastępczy (opcjonalnie)'];
   let field=null;
   for(const line of issue.body.replace(/\r\n/g,'\n').split('\n')){
     if(line.startsWith('### ')){
@@ -61,7 +61,16 @@ export function parseBrokenReport(issue) {
   }
   for(const k of Object.keys(fields))fields[k]=fields[k].trim();
   if(fields.Problem!=='Strumień nie uruchamia się'||!optional(fields.Szczegóły))return null;
-  try{return {channel:plain(fields['Nazwa kanału lub identyfikator TVG'],110)};}catch{return null;}
+  const oldField=fields['Nazwa kanału lub identyfikator TVG'],newField=fields['Nazwa kanału, identyfikator TVG lub adres strumienia'];
+  if(oldField!==undefined&&newField!==undefined)return null;
+  const query=newField??oldField;
+  try{
+    if(/^https?:\/\//i.test(query)){
+      if(/\s/.test(query))return null;
+      return {channel:plain(query,1000)};
+    }
+    return {channel:plain(query,110)};
+  }catch{return null;}
 }
 const normalized=s=>s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
 export function removeChannel(playlist,query) {
@@ -76,8 +85,10 @@ export function removeChannel(playlist,query) {
     if(end>=lines.length||!lines[end].trim()||lines[end].startsWith('#'))continue;
     entries.push({i,end,id,name,stream:lines[end]});
   }
+  // Stream addresses match byte-for-byte, with no network calls or partial matching.
+  const isAddress=/^https?:\/\//i.test(query.trim());
   const exact=entries.filter(x=>normalized(x.id)===normalized(query));
-  const matches=exact.length?exact:entries.filter(x=>normalized(x.name)===normalized(query));
+  const matches=isAddress?entries.filter(x=>x.stream.trim()===query.trim()):exact.length?exact:entries.filter(x=>normalized(x.name)===normalized(query));
   if(matches.length!==1)return null;
   const {i,end,id,name,stream}=matches[0];
   const next=lines.slice();next.splice(i,end-i+1);

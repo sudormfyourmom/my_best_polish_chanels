@@ -95,3 +95,23 @@ test('unknown channel or buffering report from owner are not removal commands',a
     const m=mock([p]);assert.equal((await run(event(p))).data.status,status);assert.equal(m.playlist(),original);
   }
 });
+
+
+test('full stream address resolves exactly, never by partial or case-folded URL',()=>{
+  assert.equal(removeChannel(original,'https://example.com/one.m3u8 ').playlist,header+second);
+  assert.equal(removeChannel(original,'https://example.com/ONE.m3u8'),null);
+  assert.equal(removeChannel(original,'https://example.com/one'),null);
+  assert.equal(removeChannel(header+first+second.replace('two.m3u8','one.m3u8'),'https://example.com/one.m3u8'),null);
+});
+test('old and new issue fields accept exact stream URL',async()=>{
+  for(const heading of ['Nazwa kanału lub identyfikator TVG','Nazwa kanału, identyfikator TVG lub adres strumienia']){
+    const p=report(1,owner,'https://example.com/one.m3u8 ');
+    p.body=p.body.replace('Nazwa kanału lub identyfikator TVG',heading);
+    const m=mock([p]);assert.equal((await run(event(p))).data.status,'removed');
+    assert.equal(m.playlist(),header+second);
+  }
+});
+test('different reports match same channel by URL, TVG and name',async()=>{
+  const a=report(1,user(11),'https://example.com/one.m3u8'),b=report(2,user(12),'One.pl@SD'),c=report(3,user(13),'One TV'),m=mock([a,b,c]);
+  assert.equal((await run(event(c))).data.status,'removed');assert.equal(m.playlist(),header+second);
+});
